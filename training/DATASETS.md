@@ -70,3 +70,16 @@ training/data/raw/
     train/images/  train/labels/
     valid/ ...     test/ ...
 ```
+
+## The owner's photos
+
+95 photos made on 2026-12-24 with a phone: red and cream dice on a mat, a dark table and two wooden
+tables, in daylight. They stay in `training/data/raw/own/`, outside the repository. The agent labelled
+89 of them. Left out: photos with a die that is cut off, hidden in a hand or lying in a bag.
+
+They are divided per table. The cream dice on the brown wooden table are only used for testing.
+
+## Synthetic images
+
+`synthesize.py` renders 1,500 images, used only for training: coloured dice, wood, felt and printed
+tables, dim light, glare, hands and cups.

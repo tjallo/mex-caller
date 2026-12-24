@@ -10,12 +10,15 @@ Reads training/data/raw/, writes training/data/converted/. This never trains any
 
 import csv
 import hashlib
+import os
 import random
 import re
 import shutil
 from collections import Counter
 from collections.abc import Callable, Iterable
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 import yaml
@@ -81,6 +84,8 @@ SOURCES = [
     Source("roboflow-dice", original=lambda path: path.stem, keep=is_large),
     Source("mso3255", original=before_hash, true_ratio=4 / 3),
     Source("dice-tracker", original=before_hash),
+    # The owner's photos, labelled by the agent. Photos without labels are left out.
+    Source("own", original=lambda path: path.stem),
 ]
 
 
@@ -209,64 +214,81 @@ def convert(
     raw: Path, target: Path, sources: list[Source], excluded: dict[str, str] | None = None
 ) -> Report:
     report = Report()
-    excluded = excluded or {}
-    images, labels = target / "images", target / "labels"
-    images.mkdir(parents=True)
-    labels.mkdir()
+    (target / "images").mkdir(parents=True)
+    (target / "labels").mkdir()
     seen: set[str] = set()
-    with (target / "manifest.csv").open("w", newline="") as file:
+    workers = max(1, min(6, (os.cpu_count() or 2) // 2))
+    with (target / "manifest.csv").open("w", newline="") as file, ProcessPoolExecutor(workers) as pool:
         manifest = csv.writer(file)
         manifest.writerow(["image", "source", "photo", "raw_file"])
         for source in sources:
-            folder = raw / source.name
-            names = yaml.safe_load((folder / "data.yaml").read_text())["names"]
-            done: set[str] = set()
-            for path in sorted(folder.rglob("*")):
-                if path.suffix.lower() not in IMAGE_SUFFIXES or not source.keep(path):
-                    continue
-                photo = source.original(path)
-                digest = hashlib.sha256(path.read_bytes()).hexdigest()
-                if photo in done or digest in seen:
-                    report.rejected[source.name, "copy"] += 1
-                    continue
-                done.add(photo)
-                seen.add(digest)
-                try:
-                    count = convert_photo(path, names, source, report, images, labels, manifest, raw, excluded)
-                except Rejected as reason:
-                    report.rejected[source.name, str(reason)] += 1
-                    continue
-                report.photos[source.name] += 1
-                report.images[source.name] += count
+            paths = originals(raw / source.name, source, seen, report)
+            names = yaml.safe_load((raw / source.name / "data.yaml").read_text())["names"]
+            work = partial(convert_photo, names, source.name, source.true_ratio, raw, target, excluded or {})
+            for path, (images, faces, problems) in zip(paths, pool.map(work, paths, chunksize=4)):
+                report.photos[source.name] += bool(images)
+                report.images[source.name] += len(images)
+                report.faces.update(faces)
+                report.rejected.update((source.name, problem) for problem in problems)
+                for image in images:
+                    photo = image.rsplit("-", 1)[0]
+                    manifest.writerow([image, source.name, photo, path.relative_to(raw)])
     return report
 
 
-def convert_photo(path, names, source, report, images, labels, manifest, raw, excluded) -> int:
+def originals(folder: Path, source: Source, seen: set[str], report: Report) -> list[Path]:
+    """The images to use: one per photo, and never the same file twice."""
+    paths, done = [], set()
+    for path in sorted(folder.rglob("*")):
+        if path.suffix.lower() not in IMAGE_SUFFIXES or not source.keep(path):
+            continue
+        photo = source.original(path)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if photo in done or digest in seen:
+            report.rejected[source.name, "copy"] += 1
+            continue
+        done.add(photo)
+        seen.add(digest)
+        paths.append(path)
+    return paths
+
+
+def convert_photo(
+    names: list[str],
+    source: str,
+    true_ratio: float | None,
+    raw: Path,
+    target: Path,
+    excluded: dict[str, str],
+    path: Path,
+) -> tuple[list[str], list[int], list[str]]:
+    """Write the images and labels of one photo. Returns the images, the faces and the problems."""
     # Turning the pixels upright and saving anew also drops metadata such as the location.
     image = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
-    if source.true_ratio:
-        image = image.resize((image.width, round(image.width / source.true_ratio)))
-    if not label_path(path).is_file():
-        raise Rejected("no labels")
-    boxes = parse_labels(label_path(path).read_text(), names, *image.size)
+    if true_ratio:
+        image = image.resize((image.width, round(image.width / true_ratio)))
+    try:
+        if not label_path(path).is_file():
+            raise Rejected("no labels")
+        boxes = parse_labels(label_path(path).read_text(), names, *image.size)
+    except Rejected as reason:
+        return [], [], [str(reason)]
     photo_id = hashlib.sha256(str(path.relative_to(raw)).encode()).hexdigest()[:12]
-    windows = crop_windows(boxes, *image.size, random.Random(photo_id))
-    count = 0
-    for number, window in enumerate(windows):
-        name = f"{source.name}-{photo_id}-{number}"
+    written, faces, problems = [], [], []
+    for number, window in enumerate(crop_windows(boxes, *image.size, random.Random(photo_id))):
+        name = f"{source}-{photo_id}-{number}"
         if name in excluded:
-            report.rejected[source.name, excluded[name]] += 1
+            problems.append(excluded[name])
             continue
-        count += 1
         crop = image.crop(window)
         crop.thumbnail((MAX_SIDE, MAX_SIDE))
         crop.info.clear()
-        crop.save(images / f"{name}.jpg", quality=92)
+        crop.save(target / "images" / f"{name}.jpg", quality=92)
         text = to_yolo(boxes, window)
-        (labels / f"{name}.txt").write_text(text)
-        report.faces.update(int(line[0]) + 1 for line in text.splitlines())
-        manifest.writerow([f"{name}.jpg", source.name, photo_id, path.relative_to(raw)])
-    return count
+        (target / "labels" / f"{name}.txt").write_text(text)
+        written.append(f"{name}.jpg")
+        faces += [int(line[0]) + 1 for line in text.splitlines()]
+    return written, faces, problems
 
 
 def main() -> None:
