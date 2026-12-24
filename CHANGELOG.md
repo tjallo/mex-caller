@@ -6,19 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [0.2.0] - 2026-12-24
 
-### Added
-
-- Works without internet after the first visit, and can be installed on the home screen. A new version starts the next time the app is opened, never during use.
-- Mute button.
-- The screen stays on while the camera runs.
-- Acceptance test at `/#/test`: counts 100 real throws and copies a summary.
-
-### Changed
-
-- Much larger score, and a layout for a phone on its side.
-- The camera comes back by itself after another app used it, or after locking the phone.
-
-## [0.1.0] - 2026-12-24
+Version 0.1.0 was never published.
 
 ### Added
 
@@ -27,10 +15,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - It shows "?" and stays silent when it can't read the dice, or sees more than two.
 - Tap the score to correct it.
 - Debug view at `/?debug=1`: what the model sees, its speed, the delay of each call, and a button that saves the picture on the phone.
+- Works without internet after the first visit, and can be installed on the home screen. A new version starts the next time the app is opened, never during use.
+- Mute button.
+- The screen stays on while the camera runs.
+- Acceptance test at `/#/test`: counts 100 real throws and copies a summary.
 
 ### Changed
 
 - The speed test measures the dice model, and also what heat does to the GPU.
+- Much larger score, and a layout for a phone on its side.
+- The camera comes back by itself after another app used it, or after locking the phone.
 
 ## [0.0.2] - 2026-12-24
 

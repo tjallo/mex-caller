@@ -10,6 +10,7 @@ test('works without internet after the first visit', async ({ page, context }) =
   await context.setOffline(true);
   await page.reload();
   await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'Die 1' })).toBeVisible();
   await expect(page.getByText('Loading the dice reader')).toBeHidden({ timeout: 30_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: 'Die 2' }).click();
