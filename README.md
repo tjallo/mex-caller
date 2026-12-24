@@ -24,6 +24,18 @@ The camera (later milestones) will need HTTPS.
 
 Set `BASE_URL` to run the end-to-end tests against a deployed site.
 
+## Release
+
+Releases are built and published by GitHub Actions. Versions have no `v` prefix.
+
+1. In a pull request, set the version with `npm version x.y.z --no-git-tag-version` and add a
+   `## [x.y.z] - date` section to [CHANGELOG.md](CHANGELOG.md).
+2. After merging, tag that commit on `main`: `git tag x.y.z && git push origin x.y.z`.
+
+The workflow runs all checks and publishes the static site as `mex-caller-x.y.z.tar.gz`, with the
+changelog section as release notes. The live site follows the latest release. Never reuse a version:
+a fix gets a new number. Deleting a bad release puts the previous one back.
+
 ## Licence
 
 [AGPL-3.0](LICENSE)
