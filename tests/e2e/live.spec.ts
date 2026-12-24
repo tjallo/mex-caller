@@ -52,6 +52,7 @@ async function open(page: Page, path = './') {
   );
   await page.goto(path);
   await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'Die 1' })).toBeVisible();
   await expect(page.getByText('Loading the dice reader')).toBeHidden({ timeout: 30_000 });
 }
 
