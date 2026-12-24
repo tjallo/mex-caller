@@ -21,3 +21,8 @@ jobs:
       - run: npm run check
       - run: npx playwright install --with-deps firefox chromium
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results
+          path: test-results/
