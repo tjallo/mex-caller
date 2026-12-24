@@ -34,10 +34,10 @@
     return createImageBitmap(scene);
   }
 
-  async function open({ size, precision, accelerator }: Config) {
+  async function open({ size, accelerator }: Config) {
     const model = new WorkerModel();
     try {
-      const url = `${import.meta.env.BASE_URL}models/bench/yolo26n-${size}-${precision}.tflite`;
+      const url = `${import.meta.env.BASE_URL}models/dice-${size}.tflite`;
       const { fullyAccelerated } = await model.load(url, accelerator);
       return {
         fullyAccelerated,
@@ -114,8 +114,8 @@
     <button onclick={start}>Run again</button>
   {:else}
     <p>
-      Measures how fast this phone reads camera frames. It takes 5 to 10 minutes and downloads about
-      50 MB. Unplug the charger, close other apps and leave the phone on the table.
+      Measures how fast this phone reads camera frames. It takes about 5 minutes and downloads about
+      30 MB. Unplug the charger, close other apps and leave the phone on the table.
     </p>
     <button onclick={start}>Start test</button>
     {#if error}<p role="alert">{error}</p>{/if}

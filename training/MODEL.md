@@ -1,6 +1,7 @@
 # Model card: dice model 1
 
-Reads the top face of six-sided dice with pips. Status: **not approved yet** (gate G3c).
+Reads the top face of six-sided dice with pips. The original is `weights/dice-1.pt`.
+Status: approved by the owner on 2026-12-24 for the live test, although it misses the target on the 4.
 
 |                |                                                                                                       |
 | -------------- | ----------------------------------------------------------------------------------------------------- |
