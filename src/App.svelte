@@ -1,6 +1,7 @@
 <script lang="ts">
   import { APP_NAME, APP_VERSION, TAGLINE } from './lib/appInfo';
   import { CallPlayer, loadClips } from './lib/audio/player';
+  import Camera from './lib/camera/Camera.svelte';
   import { FACES, score, type Face, type Score } from './lib/scoring/score';
 
   const PACK_URL = `${import.meta.env.BASE_URL}sounds/en-placeholder/`;
@@ -75,6 +76,8 @@
       {/if}
     </div>
 
+    <Camera />
+
     <div class="pad">
       {#each FACES as face (face)}
         <button aria-label="Die {face}" onclick={() => pick(face)}>{PIPS[face - 1]}</button>
@@ -125,7 +128,7 @@
   }
 
   .score {
-    font-size: min(36vw, 11rem);
+    font-size: min(30vw, 9rem);
     font-weight: 800;
     line-height: 1.1;
   }
@@ -137,14 +140,14 @@
 
   .pad {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.5rem;
     width: 100%;
   }
 
   .pad button {
     aspect-ratio: 1;
-    font-size: min(20vw, 6rem);
+    font-size: min(12vw, 4rem);
     line-height: 1;
   }
 </style>
