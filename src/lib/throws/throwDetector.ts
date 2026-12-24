@@ -12,8 +12,15 @@ export interface Observation {
 }
 
 export type ThrowEvent =
-  /** `stillSinceMs` is when both dice came to rest, to measure the delay of a call. */
-  | { type: 'settled'; faces: [Face, Face]; timeMs: number; stillSinceMs: number }
+  | {
+      type: 'settled';
+      faces: [Face, Face];
+      /** Which dice stayed on the table. Such a die has the same index as in the throw before. */
+      kept: [boolean, boolean];
+      timeMs: number;
+      /** When both dice came to rest, to measure the delay of a call. */
+      stillSinceMs: number;
+    }
   /** The dice were covered, but it was not a new throw. The last score still counts. */
   | { type: 'unchanged' }
   | { type: 'unsure' }
@@ -98,7 +105,7 @@ export class ThrowDetector {
    * as called from now on. A later comparison still uses what the model read.
    */
   accept(): void {
-    if (this.current !== 'watching' || this.still?.dice.length !== 2) return;
+    if (this.current === 'called' || this.still?.dice.length !== 2) return;
     this.remember(this.still.dice as Pair, [null, null]);
   }
 
@@ -157,11 +164,24 @@ export class ThrowDetector {
 
     const { STILL_MS, MIN_READINGS, UNSURE_MS } = this.config;
     if (still.sureReadings >= MIN_READINGS && timeMs - still.sureSince >= STILL_MS) {
-      const faces = still.faces as [Face, Face];
-      const isNew = this.current === 'watching' || this.isNewThrow(still.dice as Pair, faces);
-      this.remember(still.dice as Pair, faces);
+      const dice = [...still.dice] as Pair;
+      const faces = [...still.faces] as [Face, Face];
+      const places = this.keptPlaces(dice, faces);
+      const isNew = this.current === 'watching' || this.cleared || places.includes(null);
+      // Both dice back in their places after a long absence: a cup over them, so nothing was kept.
+      const kept = places.map((place) => place !== null && places.includes(null));
+      // A die that stayed gets the index that it had before.
+      if (places[0] === 1 || places[1] === 0)
+        for (const pair of [dice, faces, kept]) pair.reverse();
+      this.remember(dice, faces);
       if (!isNew) return { type: 'unchanged' };
-      return { type: 'settled', faces, timeMs, stillSinceMs: still.since };
+      return {
+        type: 'settled',
+        faces,
+        kept: kept as [boolean, boolean],
+        timeMs,
+        stillSinceMs: still.since,
+      };
     }
     if (!still.reportedUnsure && timeMs - still.since >= UNSURE_MS) {
       still.reportedUnsure = true;
@@ -219,14 +239,17 @@ export class ThrowDetector {
     };
   }
 
-  private isNewThrow(dice: Pair, faces: readonly Face[]): boolean {
-    if (this.cleared) return true;
+  /** For each die the index of the called die that lies there with the same face, or null. */
+  private keptPlaces(dice: Pair, faces: readonly Face[]): (number | null)[] {
+    const places: (number | null)[] = [null, null];
     const boxes = this.remembered.map((die) => die.box);
-    return match(boxes, dice, this.config.MOVED).some((die, index) => {
-      const read = this.remembered[index]?.read;
-      if (!die) return true; // nothing lies there any more, so a die moved
-      return read !== null && faces[dice.indexOf(die)] !== read;
+    match(boxes, dice, this.config.MOVED).forEach((die, place) => {
+      if (!die) return; // nothing lies there any more
+      const index = dice.indexOf(die);
+      const read = this.remembered[place]?.read ?? null;
+      if (read === null || faces[index] === read) places[index] = place;
     });
+    return places;
   }
 
   private remember(dice: Pair, faces: readonly (Face | null)[]): void {

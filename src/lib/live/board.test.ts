@@ -6,7 +6,13 @@ const called: Board = { faces: [5, 4], notice: null };
 
 describe('afterReading', () => {
   it('shows a new throw', () => {
-    const event: ThrowEvent = { type: 'settled', faces: [2, 1], timeMs: 9, stillSinceMs: 1 };
+    const event: ThrowEvent = {
+      type: 'settled',
+      faces: [2, 1],
+      kept: [false, false],
+      timeMs: 9,
+      stillSinceMs: 1,
+    };
     const board = afterReading({ ...called, notice: 'unsure' }, event, 2);
     expect(board).toEqual({ faces: [2, 1], notice: null });
   });

@@ -3,6 +3,9 @@
   import type { CallPlayer } from '../lib/audio/player';
   import Camera from '../lib/camera/Camera.svelte';
   import type { YoloDetector } from '../lib/detector/yolo';
+  import { readDice, tappedDice } from '../lib/game/dice';
+  import type { Dice } from '../lib/game/engine';
+  import { correct, lastDice, play, undo, type Game } from '../lib/game/history';
   import { keepAwake } from '../lib/keepAwake';
   import { afterReading, EMPTY_BOARD } from '../lib/live/board';
   import { grabFrame } from '../lib/live/frame';
@@ -11,6 +14,7 @@
   import { ThrowDetector } from '../lib/throws/throwDetector';
   import Boxes from './Boxes.svelte';
   import Debug from './Debug.svelte';
+  import GamePanel from './GamePanel.svelte';
 
   interface Props {
     context: AudioContext;
@@ -23,15 +27,32 @@
     debug: boolean;
     /** Called for every throw that the camera read. */
     oncall?: (called: string, delayMs: number) => void;
+    /** The game that is played, or null when the app only calls the scores. */
+    game: Game | null;
+    ongame: (game: Game | null) => void;
   }
-  const { context, player, detector, progress, load, debug, oncall }: Props = $props();
+  const { context, player, detector, progress, load, debug, oncall, game, ongame }: Props =
+    $props();
 
   const PIPS = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
   const LABELS = { mex: 'Mex', double: 'Double', normal: '', stuck: 'Stuck', point: 'Point' };
 
-  let board = $state.raw(EMPTY_BOARD);
+  const facesOf = (dice: Dice) => [dice[0].face, dice[1].face] as const;
+  const boardOf = (played: Game | null) => {
+    const dice = played && lastDice(played);
+    return dice ? { faces: facesOf(dice), notice: null } : EMPTY_BOARD;
+  };
+
+  // Only the game at the start matters here.
+  // svelte-ignore state_referenced_locally
+  let board = $state.raw(boardOf(game));
+  // After a reload, the last throw may still lie on the table. It must not count again.
+  // svelte-ignore state_referenced_locally
+  let resumed = board.faces !== null;
   /** Picking dice by hand: null when not, otherwise the dice tapped so far. */
   let picked = $state.raw<Face[] | null>(null);
+  /** The dice that are picked replace the last throw. */
+  let correcting = false;
   let reader = $state<'loading' | 'ready' | 'failed'>('loading');
   let reading = $state.raw<Reading | null>(null);
   let video = $state.raw<HTMLVideoElement | null>(null);
@@ -45,9 +66,20 @@
   const result = $derived(board.faces && score(...board.faces));
 
   function onReading(next: Reading) {
-    const event = throws.observe(next);
+    let event = throws.observe(next);
+    if (event?.type === 'settled' && resumed) {
+      resumed = false;
+      const same = board.faces && score(...board.faces).key === score(...event.faces).key;
+      if (same) event = { type: 'unchanged' };
+    }
     if (event?.type === 'settled') {
       picked = null; // a new throw is on the table
+      if (game) {
+        const dice = readDice(game.state.turn.dice, event.faces, event.kept);
+        ongame(play(game, { type: 'throw', dice }));
+        const [first, second] = facesOf(dice);
+        event = { ...event, faces: [first, second] };
+      }
       player.play(score(...event.faces).key);
       const soundMs = 1000 * (context.outputLatency || context.baseLatency || 0);
       const delayMs = performance.now() - event.stillSinceMs + soundMs;
@@ -105,17 +137,38 @@
     void context.resume(); // recovers audio that was blocked or interrupted
     const [first] = picked ?? [];
     if (first === undefined) {
+      if (!picked) correcting = false;
       picked = [face];
       return;
     }
     picked = null;
-    board = { faces: [first, face], notice: null };
+    const faces = [first, face] as const;
+    board = { faces, notice: null };
+    resumed = false;
+    if (game) {
+      ongame(
+        correcting ? correct(game, faces) : play(game, { type: 'throw', dice: tappedDice(faces) }),
+      );
+    }
     throws.accept();
     player.play(score(first, face).key);
   }
+
+  function startCorrecting() {
+    picked = [];
+    correcting = true;
+  }
+
+  function undoStep() {
+    if (!game) return;
+    const before = undo(game);
+    ongame(before);
+    board = boardOf(before);
+    picked = null;
+  }
 </script>
 
-<div class="play">
+<div class={['play', game && 'game']}>
   <button class="mute" aria-pressed={muted} onclick={() => mute(!muted)}>
     {muted ? '🔇 Muted' : '🔊 Sound on'}
   </button>
@@ -127,13 +180,21 @@
     {:else if board.notice === 'tooManyDice'}
       <span class="label">I see more than two dice</span>
     {:else if board.notice === 'unsure'}
-      <button class="score" onclick={() => (picked = [])}>?</button>
+      <button
+        class="score"
+        onclick={() => {
+          picked = [];
+          correcting = false; // this throw was not counted yet
+        }}
+      >
+        ?
+      </button>
       <span class="label">I can't read this. Tap the dice below</span>
     {:else if result}
       <button
         class={['score', result.kind === 'mex' && 'mex']}
         aria-label="{result.kind === 'mex' ? 'MEX' : result.key}, tap to correct"
-        onclick={() => (picked = [])}
+        onclick={startCorrecting}
       >
         {result.kind === 'mex' ? 'MEX!' : result.key}
       </button>
@@ -143,6 +204,18 @@
       <span class="label">Throw the dice, or tap them below</span>
     {/if}
   </div>
+
+  {#if game}
+    <div class="panel">
+      <GamePanel
+        game={game.state}
+        canUndo={game.steps.length > 0}
+        onaction={(action) => game && ongame(play(game, action))}
+        onundo={undoStep}
+        onend={() => ongame(null)}
+      />
+    </div>
+  {/if}
 
   <div class="camera">
     {#if reader === 'loading'}
@@ -199,6 +272,32 @@
       'pad' auto / minmax(0, 1fr);
     gap: 0.75rem;
     width: 100%;
+  }
+
+  .game {
+    --camera-height: 22dvh;
+    grid-template:
+      'mute' auto
+      'display' 1fr
+      'panel' auto
+      'camera' auto
+      'pad' auto / minmax(0, 1fr);
+  }
+
+  .panel {
+    grid-area: panel;
+  }
+
+  .game .display {
+    min-height: 7rem;
+  }
+
+  .game .score {
+    font-size: min(36vw, 20dvh);
+  }
+
+  .game .mex {
+    font-size: min(28vw, 20dvh);
   }
 
   .mute {
@@ -277,6 +376,14 @@
         'mute camera' auto
         'display camera' 1fr
         'pad camera' auto / minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .game {
+      grid-template:
+        'mute panel' auto
+        'display panel' 1fr
+        'camera panel' auto
+        'pad panel' auto / minmax(0, 1fr) minmax(0, 1fr);
     }
 
     .mute {
