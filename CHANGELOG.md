@@ -4,6 +4,20 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
+### Added
+
+- Works without internet after the first visit, and can be installed on the home screen. A new version starts the next time the app is opened, never during use.
+- Mute button.
+- The screen stays on while the camera runs.
+- Acceptance test at `/#/test`: counts 100 real throws and copies a summary.
+
+### Changed
+
+- Much larger score, and a layout for a phone on its side.
+- The camera comes back by itself after another app used it, or after locking the phone.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
