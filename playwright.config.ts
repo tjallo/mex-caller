@@ -9,8 +9,31 @@ export default defineConfig({
   retries: 0,
   use: { baseURL: liveUrl ?? 'http://localhost:4173/' },
   projects: [
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Both browsers get fake cameras: a moving test image.
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: {
+            'media.navigator.streams.fake': true,
+            'media.navigator.permission.disabled': true,
+          },
+        },
+      },
+    },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: {
+          args: [
+            '--use-fake-ui-for-media-stream',
+            '--use-fake-device-for-media-stream=device-count=3',
+          ],
+        },
+      },
+    },
   ],
   webServer: liveUrl
     ? undefined

@@ -20,9 +20,14 @@ npm run test:e2e   # end-to-end tests in Firefox and Chromium
 
 `npm run build` writes a static site to `dist/`. Any static file server can host it, under any path.
 Use `npm run preview -- --host` to try the build from a phone on the same network.
-The camera (later milestones) will need HTTPS.
+The camera needs HTTPS, except on `localhost`.
 
 Set `BASE_URL` to run the end-to-end tests against a deployed site.
+
+## Debug view
+
+`/?debug=1` shows what the model sees, how fast it reads and how long each call took. Its button saves
+the picture on the phone, to improve the model with. Nothing is sent anywhere.
 
 ## Speed test
 

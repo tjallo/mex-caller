@@ -4,6 +4,20 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
+### Added
+
+- The app reads two real dice through the camera and shouts the score, once per throw. Dice that stay on the table are fine.
+- Choice of lens and zoom, remembered for next time.
+- It shows "?" and stays silent when it can't read the dice, or sees more than two.
+- Tap the score to correct it.
+- Debug view at `/?debug=1`: what the model sees, its speed, the delay of each call, and a button that saves the picture on the phone.
+
+### Changed
+
+- The speed test measures the dice model, and also what heat does to the GPU.
+
 ## [0.0.2] - 2026-12-24
 
 ### Added
