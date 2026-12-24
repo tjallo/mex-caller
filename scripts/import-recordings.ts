@@ -1,4 +1,4 @@
-/** Turns a folder of recordings into a sound pack. See docs/RECORDING.md. */
+/** Turns a folder of recordings into a sound pack. See docs/guides/own-voice.md. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, parse } from 'node:path';

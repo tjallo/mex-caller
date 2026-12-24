@@ -13,6 +13,8 @@ export default ts.config(
       'test-results/',
       'playwright-report/',
       'training/',
+      'docs/.vitepress/dist/',
+      'docs/.vitepress/cache/',
     ],
   },
   js.configs.recommended,
