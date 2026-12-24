@@ -24,13 +24,24 @@ The camera (later milestones) will need HTTPS.
 
 Set `BASE_URL` to run the end-to-end tests against a deployed site.
 
+## Speed test
+
+`/#/bench` measures how fast a phone runs the detector. `/#/bench?quick` only checks that it works;
+its numbers mean nothing. The page needs no camera and sends nothing anywhere.
+
+Its models are in the repository. To export them again (this never trains anything):
+
+```sh
+uv run training/export_benchmark.py
+```
+
 ## Release
 
 Releases are built and published by GitHub Actions. Versions have no `v` prefix.
 
 1. In a pull request, set the version with `npm version x.y.z --no-git-tag-version` and add a
    `## [x.y.z] - date` section to [CHANGELOG.md](CHANGELOG.md).
-2. After merging, tag that commit on `main`: `git tag x.y.z && git push origin x.y.z`.
+2. After merging, tag that commit on `main`: `git tag -m "x.y.z" x.y.z && git push origin x.y.z`.
 
 The workflow runs all checks and publishes the static site as `mex-caller-x.y.z.tar.gz`, with the
 changelog section as release notes. The live site follows the latest release. Never reuse a version:
