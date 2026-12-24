@@ -5,20 +5,35 @@ unknown. A source is only used after its status below says **accepted**.
 
 ## Sources
 
-Roboflow blocks automated reading, so nothing here is confirmed from the pages themselves yet. The
-licences come from search results and are **not verified**. They are checked against the page (by the
-owner, when downloading) and against the files inside each download.
+Checked on 2026-12-24 from the downloaded files: licence and classes in `data.yaml` and the README
+files, counts and copies by script, labels by looking at samples of each source.
 
-| Folder          | Source                                                                                 | Licence, unverified | Why                                             | Status   |
-| --------------- | -------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------- | -------- |
-| `roboflow-dice` | [6 Sided Dice](https://universe.roboflow.com/roboflow-gw7yv/dice)                      | Public domain       | 359 images according to the search results      | to check |
-| `bubble-craps`  | [Bubble Craps AI dice](https://universe.roboflow.com/bubble-craps-ai/dice-e6f20)       | Public domain       | Dice in a craps machine; check the camera angle | to check |
-| `ycg-six-point` | [Six point dice detect](https://universe.roboflow.com/ycg/six-point-dice-detect-lwrsh) | CC BY 4.0           | On the original list                            | to check |
-| `gameaids`      | [gameaids dice](https://universe.roboflow.com/gameaids/dice-sw1we)                     | CC BY 4.0           | Classes 1 to 6                                  | to check |
-| `dice-tracker`  | [Dice Tracker D6](https://universe.roboflow.com/bbdicetracker/dice-tracker-d6)         | CC BY 4.0           | Classes are pip counts                          | to check |
-| `mso3255`       | [DiceDetection](https://universe.roboflow.com/mso3255/dicedetection-a70dv)             | CC BY 4.0           | Classes are named `dice1`, `dice2` and so on    | to check |
+### Accepted
 
-Not used: `yolo-dice` by S003 (non-commercial licence), and the
+| Folder          | Source                                                                                                      | Licence       | Usable photos | Why                                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------------------------- | ------------- | ------------- | ------------------------------------------------------------------------------------------------- |
+| `roboflow-dice` | [6 Sided Dice](https://universe.roboflow.com/roboflow-gw7yv/dice), version 3, by Roboflow                   | Public domain | 359           | Several dice colours, on a white table and on a Catan board, slanted view. Labels on the top face |
+| `mso3255`       | [DiceDetection](https://universe.roboflow.com/mso3255/dicedetection-a70dv), version 2, by mso3255           | CC BY 4.0     | 153           | Closest to our use: two white dice on green felt, seen from above. Labels on the top face         |
+| `dice-tracker`  | [Dice Tracker D6](https://universe.roboflow.com/bbdicetracker/dice-tracker-d6), version 1, by bbdicetracker | CC BY 4.0     | 73            | Black and white dice in a tray, dim light. Labels on the top face                                 |
+
+What the conversion has to handle:
+
+- `roboflow-dice` holds every photo twice, at 4032 and at 2048 pixels: keep one.
+- `mso3255` lists its classes as five, four, one, six, three, two: map by name, not by number. Its
+  images were stretched to a square.
+- `dice-tracker` has up to three altered copies of 96 photos: keep one of each. Its six is a logo
+  instead of pips, so drop the 23 photos that show it. Its labels are polygons.
+- Some labels may be wrong; they are reviewed in M3.4.
+
+### Dropped
+
+| Folder         | Source                                                                                 | Why                                                                                           |
+| -------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `bubble-craps` | [Bubble Craps AI dice](https://universe.roboflow.com/bubble-craps-ai/dice-e6f20)       | A copy of `roboflow-dice`, with 194 photos turned sideways so that their labels no longer fit |
+| `gameaids`     | [gameaids dice](https://universe.roboflow.com/gameaids/dice-sw1we)                     | Labels on side faces, some with a wrong value; grey, noisy images of long wooden dice         |
+| -              | [Six point dice detect](https://universe.roboflow.com/ycg/six-point-dice-detect-lwrsh) | Not usable according to the owner                                                             |
+
+Not used either: `yolo-dice` by S003 (non-commercial licence), and the
 [Edge Impulse dice set](https://docs.edgeimpulse.com/datasets/image/dice) (one class `dice`, without
 the value, and its BSD licence is not on the allowed list).
 
