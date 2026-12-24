@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { APP_NAME, TAGLINE } from './lib/appInfo';
+  import { APP_NAME, APP_VERSION, TAGLINE } from './lib/appInfo';
   import { CallPlayer, loadClips } from './lib/audio/player';
   import { FACES, score, type Face, type Score } from './lib/scoring/score';
 
@@ -61,6 +61,7 @@
       {starting ? 'Loading…' : 'Start'}
     </button>
     {#if error}<p role="alert">{error}</p>{/if}
+    <small>Version {APP_VERSION}</small>
   {:else}
     <div class="display" role="status">
       {#if result}
@@ -110,6 +111,10 @@
   .start {
     padding: 1rem 3rem;
     font-size: 2rem;
+  }
+
+  small {
+    opacity: 0.7;
   }
 
   .display {
