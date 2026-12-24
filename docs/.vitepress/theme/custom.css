@@ -1,0 +1,40 @@
+:root {
+  --vp-c-brand-1: #8a6400;
+  --vp-c-brand-2: #a47700;
+  --vp-c-brand-3: #f4c542;
+  --vp-c-brand-soft: rgb(244 197 66 / 18%);
+  --vp-button-brand-text: #10151c;
+  --vp-button-brand-hover-text: #10151c;
+  --vp-button-brand-active-text: #10151c;
+  --vp-button-brand-hover-bg: #ffd766;
+}
+
+.dark {
+  --vp-c-brand-1: #f4c542;
+  --vp-c-brand-2: #ffd766;
+}
+
+/* Screenshots of a phone. */
+.phone {
+  display: block;
+  width: 260px;
+  margin: 1.5rem auto;
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 24px rgb(0 0 0 / 30%);
+}
+
+.VPHero .image-src {
+  max-height: 420px;
+  border-radius: 1.5rem;
+}
+
+/* On a small screen the picture would cover the title. */
+@media (max-width: 959px) {
+  .VPHero .image {
+    display: none;
+  }
+
+  .VPHero.has-image .main {
+    margin-top: 0;
+  }
+}
