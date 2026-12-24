@@ -1,13 +1,10 @@
 <script lang="ts">
   import { APP_NAME, APP_VERSION, TAGLINE } from './lib/appInfo';
   import { CallPlayer, loadClips } from './lib/audio/player';
-  import Camera from './lib/camera/Camera.svelte';
-  import { FACES, score, type Face, type Score } from './lib/scoring/score';
+  import { YoloDetector } from './lib/detector/yolo';
+  import Play from './play/Play.svelte';
 
   const PACK_URL = `${import.meta.env.BASE_URL}sounds/en-placeholder/`;
-  const PIPS = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-  const LABELS = { mex: 'Mex', double: 'Double', normal: '', stuck: 'Stuck', point: 'Point' };
-
   const context = new AudioContext();
   // Decoding works before the tap; only playing needs the context to be resumed.
   let loading = loadClips(PACK_URL, context);
@@ -16,8 +13,28 @@
   let player = $state.raw<CallPlayer | null>(null);
   let starting = $state(false);
   let error = $state('');
-  let first = $state<Face | null>(null);
-  let result = $state.raw<Score | null>(null);
+
+  // Loads while the start screen shows, so the first throw can be read soon after Start.
+  const detector = new YoloDetector();
+  let progress = $state(0);
+  let reader: Promise<void> | null = null;
+
+  function loadReader(): Promise<void> {
+    progress = 0;
+    reader = detector.load((fraction) => (progress = fraction));
+    reader.catch(() => {}); // reported on the play screen
+    return reader;
+  }
+  void loadReader();
+
+  /** The load that is running or done, or a new one after a failure. */
+  function readerLoaded(): Promise<void> {
+    const loaded = reader ?? loadReader();
+    reader = null;
+    return loaded;
+  }
+
+  const debug = new URLSearchParams(location.search).get('debug') === '1';
 
   async function start() {
     starting = true;
@@ -33,18 +50,6 @@
       loading.catch(() => {});
     }
     starting = false;
-  }
-
-  function pick(face: Face) {
-    void context.resume(); // recovers audio that was blocked or interrupted
-    if (first === null) {
-      first = face;
-      result = null;
-      return;
-    }
-    result = score(first, face);
-    first = null;
-    player?.play(result.key);
   }
 
   function onVisibilityChange() {
@@ -64,25 +69,7 @@
     {#if error}<p role="alert">{error}</p>{/if}
     <small>Version {APP_VERSION}</small>
   {:else}
-    <div class="display" role="status">
-      {#if result}
-        <span class="score">{result.kind === 'mex' ? 'MEX!' : result.key}</span>
-        <span class="label">{LABELS[result.kind]}</span>
-      {:else if first !== null}
-        <span class="score">{PIPS[first - 1]} ?</span>
-        <span class="label">Tap the second die</span>
-      {:else}
-        <span class="label">Tap both dice</span>
-      {/if}
-    </div>
-
-    <Camera />
-
-    <div class="pad">
-      {#each FACES as face (face)}
-        <button aria-label="Die {face}" onclick={() => pick(face)}>{PIPS[face - 1]}</button>
-      {/each}
-    </div>
+    <Play {context} {player} {detector} {progress} load={readerLoaded} {debug} />
   {/if}
 </main>
 
@@ -101,16 +88,6 @@
     text-align: center;
   }
 
-  button {
-    border: 0;
-    border-radius: 1rem;
-    background: #f4f1ea;
-    color: #10151c;
-    font: inherit;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-
   .start {
     padding: 1rem 3rem;
     font-size: 2rem;
@@ -118,36 +95,5 @@
 
   small {
     opacity: 0.7;
-  }
-
-  .display {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .score {
-    font-size: min(30vw, 9rem);
-    font-weight: 800;
-    line-height: 1.1;
-  }
-
-  .label {
-    min-height: 2rem;
-    font-size: 1.5rem;
-  }
-
-  .pad {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 0.5rem;
-    width: 100%;
-  }
-
-  .pad button {
-    aspect-ratio: 1;
-    font-size: min(12vw, 4rem);
-    line-height: 1;
   }
 </style>

@@ -67,7 +67,7 @@ test('picking 2 and 1 shows MEX! and plays its clip', async ({ page }) => {
 });
 
 test('all 21 calls play their own clip, without network requests', async ({ page }) => {
-  await expect(page.getByRole('button', { name: 'Die 1' })).toBeVisible();
+  await expect(page.getByText('Loading the dice reader')).toBeHidden({ timeout: 30_000 });
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
 

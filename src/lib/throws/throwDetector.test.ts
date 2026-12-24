@@ -59,7 +59,7 @@ describe('a normal throw', () => {
     table.show((n) => [die(5, 5 - n), four], 300);
     const start = table.timeMs;
     expect(table.show([five, four], 2000)).toEqual([
-      { type: 'settled', faces: [5, 4], timeMs: start + 500 },
+      { type: 'settled', faces: [5, 4], timeMs: start + 500, stillSinceMs: start },
     ]);
   });
 

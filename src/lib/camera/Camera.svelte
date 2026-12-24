@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import {
     closeCamera,
     loadChoice,
@@ -10,6 +10,14 @@
     type CameraProblem,
     type OpenCamera,
   } from './camera.ts';
+
+  interface Props {
+    /** Gets the playing video, and null when it stops. */
+    onvideo?: (video: HTMLVideoElement | null) => void;
+    /** Drawn over the throwing area. */
+    overlay?: Snippet;
+  }
+  const { onvideo, overlay }: Props = $props();
 
   const MESSAGES: Record<CameraProblem, string> = {
     refused:
@@ -78,6 +86,8 @@
 
   const show = (stream: MediaStream) => (video: HTMLVideoElement) => {
     video.srcObject = stream;
+    onvideo?.(video);
+    return () => onvideo?.(null);
   };
 
   onMount(() => {
@@ -95,7 +105,7 @@
   {:else if camera}
     <div class="view">
       <video {@attach show(camera.stream)} autoplay playsinline muted></video>
-      <div class="area"><span>Throw here</span></div>
+      <div class="area"><span class="hint">Throw here</span>{@render overlay?.()}</div>
     </div>
     <div class="controls">
       {#if camera.lenses.length > 1}
@@ -155,11 +165,13 @@
     max-height: 100%;
     margin: auto;
     box-sizing: border-box;
-    border: 3px solid #f4c542;
+    outline: 3px solid #f4c542;
+    outline-offset: -3px;
     box-shadow: 0 0 0 100vmax rgb(0 0 0 / 50%);
   }
 
-  .area span {
+  .hint {
+    float: left;
     padding: 0.1rem 0.4rem;
     background: #f4c542;
     color: #10151c;

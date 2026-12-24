@@ -12,7 +12,8 @@ export interface Observation {
 }
 
 export type ThrowEvent =
-  | { type: 'settled'; faces: [Face, Face]; timeMs: number }
+  /** `stillSinceMs` is when both dice came to rest, to measure the delay of a call. */
+  | { type: 'settled'; faces: [Face, Face]; timeMs: number; stillSinceMs: number }
   /** The dice were covered, but it was not a new throw. The last score still counts. */
   | { type: 'unchanged' }
   | { type: 'unsure' }
@@ -159,7 +160,8 @@ export class ThrowDetector {
       const faces = still.faces as [Face, Face];
       const isNew = this.current === 'watching' || this.isNewThrow(still.dice as Pair, faces);
       this.remember(still.dice as Pair, faces);
-      return isNew ? { type: 'settled', faces, timeMs } : { type: 'unchanged' };
+      if (!isNew) return { type: 'unchanged' };
+      return { type: 'settled', faces, timeMs, stillSinceMs: still.since };
     }
     if (!still.reportedUnsure && timeMs - still.since >= UNSURE_MS) {
       still.reportedUnsure = true;
