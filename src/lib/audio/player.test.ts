@@ -27,7 +27,7 @@ describe('loadClips', () => {
   it('decodes a clip for every call', async () => {
     const clips = await loadClips('pack/', decoder, fetchFile(manifest));
     expect(clips.size).toBe(21);
-    expect(clips.get('54')).toBe('54.mp3');
+    expect(clips.get('54')).toEqual(['54.mp3']);
   });
 
   it('fails on a missing file', async () => {
@@ -53,10 +53,10 @@ describe('CallPlayer', () => {
       },
     } as unknown as AudioContext;
     const clips = new Map([
-      ['21', 'mex' as unknown as AudioBuffer],
-      ['54', 'fifty-four' as unknown as AudioBuffer],
+      ['21', ['mex' as unknown as AudioBuffer]],
+      ['54', ['fifty-four' as unknown as AudioBuffer]],
     ] as const);
-    return { player: new CallPlayer(context, clips), sources };
+    return { player: new CallPlayer(context, clips), context, sources };
   };
 
   it('cuts off the previous call', () => {
@@ -86,5 +86,15 @@ describe('CallPlayer', () => {
     player.muted = false;
     player.play('54');
     expect(sources).toHaveLength(2);
+  });
+
+  it('varies the takes, without playing one twice in a row', () => {
+    const { context, sources } = setup();
+    const takes = ['a', 'b', 'c'] as unknown as AudioBuffer[];
+    const player = new CallPlayer(context, new Map([['54', takes]] as const), () => 0);
+    for (let i = 0; i < 4; i += 1) player.play('54');
+    expect(sources.map((source) => source.buffer)).toEqual(['a', 'b', 'a', 'b']);
+    player.play('21');
+    expect(sources).toHaveLength(4);
   });
 });

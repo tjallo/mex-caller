@@ -10,12 +10,23 @@
   import Play from './play/Play.svelte';
   import Setup from './play/Setup.svelte';
 
+  import packs from '../static/sounds/packs.json';
+
   const { testing = false }: { testing?: boolean } = $props();
 
-  const PACK_URL = `${import.meta.env.BASE_URL}sounds/en-placeholder/`;
+  const VOICE_KEY = 'mex-caller.voice';
+  const savedVoice = () => {
+    try {
+      return localStorage.getItem(VOICE_KEY);
+    } catch {
+      return null;
+    }
+  };
+  let voice = $state(packs.find((pack) => pack.id === savedVoice())?.id ?? packs[0]?.id ?? '');
+  const packUrl = () => `${import.meta.env.BASE_URL}sounds/${voice}/`;
   const context = new AudioContext();
   // Decoding works before the tap; only playing needs the context to be resumed.
-  let loading = loadClips(PACK_URL, context);
+  let loading = loadClips(packUrl(), context);
   loading.catch(() => {}); // reported when Start is tapped
 
   let player = $state.raw<CallPlayer | null>(null);
@@ -69,6 +80,17 @@
   let test = $state<AcceptanceTest>();
   const debug = new URLSearchParams(location.search).get('debug') === '1';
 
+  function chooseVoice(id: string) {
+    voice = id;
+    try {
+      localStorage.setItem(VOICE_KEY, id);
+    } catch {
+      // not remembered
+    }
+    loading = loadClips(packUrl(), context);
+    loading.catch(() => {});
+  }
+
   async function start() {
     starting = true;
     error = '';
@@ -79,7 +101,7 @@
       player = new CallPlayer(context, await loading);
     } catch {
       error = 'The sounds did not load. Check your connection and try again.';
-      loading = loadClips(PACK_URL, context);
+      loading = loadClips(packUrl(), context);
       loading.catch(() => {});
     }
     starting = false;
@@ -102,14 +124,24 @@
       {starting ? 'Loading…' : 'Start'}
     </button>
     {#if !testing}
+      <small class="mode">Only calls the scores: no players, no turns</small>
       {#if savedGame}
         <button class="other" onclick={continueGame} disabled={starting}>Continue the game</button>
       {/if}
       <button class="other" onclick={() => (isSettingUp = true)} disabled={starting}>
         {savedGame ? 'New game' : 'Play a game'}
       </button>
+      <small class="mode">With players, turns and sips</small>
     {/if}
     {#if error}<p role="alert">{error}</p>{/if}
+    {#if packs.length > 1}
+      <label>
+        Voice
+        <select value={voice} onchange={(event) => chooseVoice(event.currentTarget.value)}>
+          {#each packs as pack (pack.id)}<option value={pack.id}>{pack.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
     {#if testing}<p>Acceptance test: 100 throws</p>{/if}
     <small>
       Version {APP_VERSION}{#if offline === 'ready'}, works without internet{:else if offline === 'saving'},
@@ -155,6 +187,20 @@
   .start {
     padding: 1rem 3rem;
     font-size: 2rem;
+  }
+
+  .mode {
+    margin-top: -0.5rem;
+  }
+
+  select {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: #f4f1ea;
+    color: #10151c;
+    font: inherit;
   }
 
   .other {

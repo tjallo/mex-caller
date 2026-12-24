@@ -23,6 +23,10 @@ Everything runs on the device: no backend, no accounts, no analytics. No picture
 - **Offline:** when the start screen says "works without internet", it does. In Chrome's menu, choose
   _Add to Home screen_ to install it.
 
+## Only call the scores
+
+**Start** on the start screen only calls every throw. There are no players, turns or sips.
+
 ## Play a game
 
 **Play a game** on the start screen keeps track of the turns, the throws that are left, which dice may
@@ -72,6 +76,11 @@ its numbers mean nothing. The page needs no camera and sends nothing anywhere.
 
 The model files are in `static/models/`. [training/README.md](training/README.md) explains how to
 train a new one, [training/MODEL.md](training/MODEL.md) how good the current one is.
+
+## Your own voice
+
+[docs/RECORDING.md](docs/RECORDING.md) explains how to record the 21 calls and add them as a sound pack.
+With more than one pack, the start screen has a voice picker.
 
 ## Release
 
