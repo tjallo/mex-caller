@@ -29,11 +29,10 @@ Set `BASE_URL` to run the end-to-end tests against a deployed site.
 `/#/bench` measures how fast a phone runs the detector. `/#/bench?quick` only checks that it works;
 its numbers mean nothing. The page needs no camera and sends nothing anywhere.
 
-Its models are in the repository. To export them again (this never trains anything):
+## Dice model
 
-```sh
-uv run training/export_benchmark.py
-```
+The model files are in `static/models/`. [training/README.md](training/README.md) explains how to
+train a new one, [training/MODEL.md](training/MODEL.md) how good the current one is.
 
 ## Release
 

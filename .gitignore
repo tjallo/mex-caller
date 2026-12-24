@@ -5,6 +5,7 @@ coverage/
 test-results/
 playwright-report/
 /training/data/
+/datasets/
 /training/runs/
 .env
 .env.*

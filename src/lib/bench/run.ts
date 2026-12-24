@@ -1,14 +1,12 @@
 import type { Accelerator } from '../detector/protocol.ts';
 import { byPeriod, summarize, type Sample, type Summary } from './stats.ts';
 
-export const SIZES = [320, 416, 640] as const;
-export const PRECISIONS = ['fp32', 'w8a32'] as const;
+export const SIZES = [416, 640] as const;
 /** Slower than this misses T3: five readings per second. */
 export const TARGET_MS = 200;
 
 export interface Config {
   size: (typeof SIZES)[number];
-  precision: (typeof PRECISIONS)[number];
   accelerator: Accelerator;
 }
 
@@ -72,8 +70,8 @@ export interface Progress {
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export const describeConfig = ({ size, precision, accelerator }: Config) =>
-  `${size} px ${precision === 'fp32' ? 'FP32' : 'INT8'} ${accelerator === 'wasm' ? 'CPU' : 'GPU'}`;
+export const describeConfig = ({ size, accelerator }: Config) =>
+  `${size} px ${accelerator === 'wasm' ? 'CPU' : 'GPU'}`;
 
 async function measure(
   env: Environment,
@@ -128,42 +126,37 @@ async function runLong(env: Environment, settings: Settings, config: Config): Pr
   return { config, periods: byPeriod(samples, settings.periodMs), ...(error ? { error } : {}) };
 }
 
-/** The largest FP32 size that is fast enough on the CPU, or else the smallest size. */
+/** What the app would use: the largest size that is fast enough, on the GPU if that works. */
 export function longRunConfig(measurements: readonly Measurement[]): Config {
-  const fast = measurements.filter(
-    ({ config, frame }) =>
-      config.accelerator === 'wasm' &&
-      config.precision === 'fp32' &&
-      frame !== undefined &&
-      frame.median <= TARGET_MS,
-  );
-  const size = Math.max(SIZES[0], ...fast.map(({ config }) => config.size)) as Config['size'];
-  return { size, precision: 'fp32', accelerator: 'wasm' };
+  const fast = measurements
+    .filter(({ frame, note }) => frame !== undefined && !note && frame.median <= TARGET_MS)
+    .map(({ config }) => config)
+    .sort((a, b) => b.size - a.size);
+  const find = (accelerator: Accelerator) => fast.find((each) => each.accelerator === accelerator);
+  return find('webgpu') ?? find('wasm') ?? { size: SIZES[0], accelerator: 'wasm' };
 }
 
-/** Measures everything, keeps the CPU busy for a few minutes, then measures the CPU again. */
+/** Measures everything, runs one model for a few minutes, then measures everything again. */
 export async function runBench(
   env: Environment,
   settings: Settings,
   onProgress: (progress: Progress) => void,
 ): Promise<{ measurements: Measurement[]; longRun: LongRun }> {
-  const configs = (accelerator: Accelerator) =>
-    PRECISIONS.flatMap((precision) => SIZES.map((size) => ({ size, precision, accelerator })));
-  const cpu = configs('wasm');
-  const cold = env.webgpu ? [...cpu, ...configs('webgpu')] : cpu;
-  const steps = cold.length + 1 + cpu.length;
+  const configs = (accelerator: Accelerator) => SIZES.map((size) => ({ size, accelerator }));
+  const all = [...configs('wasm'), ...(env.webgpu ? configs('webgpu') : [])];
+  const steps = 2 * all.length + 1;
   let step = 0;
   const next = (label: string) => onProgress({ step: (step += 1), steps, label });
 
   const measurements: Measurement[] = [];
-  for (const config of cold) {
+  for (const config of all) {
     next(describeConfig(config));
     measurements.push(await measure(env, settings, config, 'cold'));
   }
   const long = longRunConfig(measurements);
   next(`Long run, ${describeConfig(long)}`);
   const longRun = await runLong(env, settings, long);
-  for (const config of cpu) {
+  for (const config of all) {
     next(`${describeConfig(config)}, warm phone`);
     measurements.push(await measure(env, settings, config, 'hot'));
   }

@@ -11,7 +11,7 @@ const settings: Settings = {
 };
 
 /** Models that take a fixed time per frame, on a fake clock. */
-function environment(msFor: (config: Config) => number, webgpu = false) {
+function environment(msFor: (config: Config) => number, webgpu = false, fullGpu = true) {
   let clock = 0;
   const dispose = vi.fn();
   const env: Environment = {
@@ -19,7 +19,7 @@ function environment(msFor: (config: Config) => number, webgpu = false) {
     now: () => clock,
     open: (config) =>
       Promise.resolve({
-        fullyAccelerated: config.accelerator === 'wasm',
+        fullyAccelerated: config.accelerator === 'wasm' || fullGpu,
         dispose,
         timeFrame: () => {
           const frameMs = msFor(config);
@@ -38,18 +38,18 @@ describe('runBench', () => {
     const { measurements, longRun } = await runBench(env, settings, progress);
 
     expect(measurements.map((each) => each.phase)).toEqual([
-      ...Array<string>(6).fill('cold'),
-      ...Array<string>(6).fill('hot'),
+      ...Array<string>(2).fill('cold'),
+      ...Array<string>(2).fill('hot'),
     ]);
     expect(measurements[0]).toMatchObject({
-      config: { size: 320, precision: 'fp32', accelerator: 'wasm' },
-      frame: { count: 10, median: 80 },
-      model: { median: 79 },
+      config: { size: 416, accelerator: 'wasm' },
+      frame: { count: 10, median: 104 },
+      model: { median: 103 },
     });
     expect(longRun.config.size).toBe(640);
     expect(longRun.periods.map((each) => each.fromMs)).toEqual([0, 500]);
-    expect(dispose).toHaveBeenCalledTimes(13);
-    expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({ step: 13, steps: 13 }));
+    expect(dispose).toHaveBeenCalledTimes(5);
+    expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({ step: 5, steps: 5 }));
   });
 
   it('stops slow models early, but not before five frames', async () => {
@@ -59,10 +59,10 @@ describe('runBench', () => {
   });
 
   it('adds the GPU when there is one and notes a fallback', async () => {
-    const { env } = environment(() => 10, true);
+    const { env } = environment(() => 10, true, false);
     const { measurements } = await runBench(env, settings, () => {});
     const gpu = measurements.filter((each) => each.config.accelerator === 'webgpu');
-    expect(gpu).toHaveLength(6);
+    expect(gpu).toHaveLength(4);
     expect(gpu[0]).toMatchObject({ phase: 'cold', note: 'not fully on the GPU' });
   });
 
@@ -72,15 +72,27 @@ describe('runBench', () => {
       return 300;
     });
     const { measurements, longRun } = await runBench(env, settings, () => {});
-    expect(measurements).toHaveLength(12);
-    expect(measurements[2]?.note).toBe('failed: out of memory');
-    expect(longRun.config.size).toBe(320);
+    expect(measurements).toHaveLength(4);
+    expect(measurements[1]?.note).toBe('failed: out of memory');
+    expect(longRun.config.size).toBe(416);
   });
 });
 
 describe('longRunConfig', () => {
-  it('takes the largest FP32 CPU size of 200 ms or less', async () => {
-    const { env } = environment((config) => ({ 320: 90, 416: 200, 640: 201 })[config.size]);
+  it('takes the GPU when it is fast enough', async () => {
+    const { env } = environment(() => 100, true);
+    const { measurements } = await runBench(env, settings, () => {});
+    expect(longRunConfig(measurements)).toEqual({ size: 640, accelerator: 'webgpu' });
+  });
+
+  it('takes the CPU when the GPU cannot run the whole model', async () => {
+    const { env } = environment(() => 100, true, false);
+    const { measurements } = await runBench(env, settings, () => {});
+    expect(longRunConfig(measurements).accelerator).toBe('wasm');
+  });
+
+  it('takes the largest size of 200 ms or less', async () => {
+    const { env } = environment((config) => ({ 416: 200, 640: 201 })[config.size]);
     const { measurements } = await runBench(env, settings, () => {});
     expect(longRunConfig(measurements).size).toBe(416);
   });
@@ -103,8 +115,8 @@ describe('reportText', () => {
     expect(text).toContain('mex-caller 1.2.3 speed test (QUICK, not valid)');
     expect(text).toContain('cores 8, isolated no, WebGPU no');
     expect(text).toContain('WARNING: the page was in the background');
-    expect(text).toContain('320 px FP32 CPU: median 100 ms, slowest 100 ms, model only 99 ms, 10');
+    expect(text).toContain('416 px CPU: median 100 ms, slowest 100 ms, model only 99 ms, 10');
     expect(text).toContain('from 0 s: median 100 ms');
-    expect(text.split('After the long run')[1]).toContain('640 px INT8 CPU');
+    expect(text.split('After the long run')[1]).toContain('640 px CPU');
   });
 });
