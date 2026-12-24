@@ -16,7 +16,7 @@ const clipId = new Map(
   ]),
 );
 
-type Recorder = { played: string[]; contextState: string };
+type Recorder = { played: string[]; context: AudioContext };
 
 /** Records which clip each started audio source holds. */
 async function recordPlayback(page: Page) {
@@ -34,7 +34,7 @@ async function recordPlayback(page: Page) {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       window.played.push(ids.get(this.buffer));
-      window.contextState = this.context.state;
+      window.context = this.context;
       return start.apply(this, args);
     };
   `);
@@ -42,8 +42,8 @@ async function recordPlayback(page: Page) {
 
 const recorded = (page: Page) =>
   page.evaluate(() => {
-    const { played, contextState } = window as unknown as Recorder;
-    return { played, contextState };
+    const { played, context } = window as unknown as Recorder;
+    return { played, contextState: context?.state };
   });
 
 async function throwDice(page: Page, a: number, b: number) {
@@ -61,9 +61,9 @@ test('picking 2 and 1 shows MEX! and plays its clip', async ({ page }) => {
   await throwDice(page, 2, 1);
 
   await expect(page.getByRole('status')).toContainText('MEX!');
-  const { played, contextState } = await recorded(page);
-  expect(played).toEqual([clipId.get('21')]);
-  expect(contextState).toBe('running');
+  expect((await recorded(page)).played).toEqual([clipId.get('21')]);
+  // Resuming is asynchronous, so the context may still be starting at the first call.
+  await expect.poll(async () => (await recorded(page)).contextState).toBe('running');
 });
 
 test('all 21 calls play their own clip, without network requests', async ({ page }) => {
