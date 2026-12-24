@@ -2,8 +2,6 @@
 
 A web app that watches two dice through a phone camera and shouts the score like a darts caller.
 
-Live: <https://tjallo.github.io/mex-caller/>
-
 Work in progress. Everything runs on the device: no backend, no accounts, no analytics.
 
 ## Development
@@ -17,6 +15,12 @@ npm run check      # format, lint, types, unit tests, build
 npx playwright install firefox chromium
 npm run test:e2e   # end-to-end tests in Firefox and Chromium
 ```
+
+## Build
+
+`npm run build` writes a static site to `dist/`. Any static file server can host it, under any path.
+Use `npm run preview -- --host` to try the build from a phone on the same network.
+The camera (later milestones) will need HTTPS.
 
 Set `BASE_URL` to run the end-to-end tests against a deployed site.
 
