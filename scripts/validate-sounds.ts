@@ -19,4 +19,12 @@ for (const name of packs) {
   else console.log(`${name}: ok`);
 }
 
+const listed = (JSON.parse(readFileSync(join(root, 'packs.json'), 'utf8')) as { id: string }[]).map(
+  (pack) => pack.id,
+);
+if (listed.toSorted().join() !== packs.toSorted().join()) {
+  console.error(`packs.json lists "${listed.join()}", but the folders are "${packs.join()}"`);
+  failed = true;
+}
+
 process.exit(failed ? 1 : 0);

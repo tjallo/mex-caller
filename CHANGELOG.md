@@ -9,6 +9,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 
 - Game mode for two or more players: turns, throws left, dice that may be kept, point, stuck, the Knight, mexes and sips.
+- The start screen says which button only calls the scores, and which one plays a game.
+- Several takes per call, picked at random, and a voice picker once there is a second voice. `docs/RECORDING.md` explains how to add your own.
 - Undo, and a game that survives a reload. Correcting a score also corrects the game.
 
 ### Fixed
