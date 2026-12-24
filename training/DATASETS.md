@@ -23,7 +23,8 @@ What the conversion has to handle:
   images were stretched to a square.
 - `dice-tracker` has up to three altered copies of 96 photos: keep one of each. Its six is a logo
   instead of pips, so drop the 23 photos that show it. Its labels are polygons.
-- Some labels may be wrong; they are reviewed in M3.4.
+- All 1,567 labelled dice were looked at on contact sheets (`contact_sheet.py`). `excluded.csv` lists
+  the images left out: one wrong label, and dice with digits instead of pips.
 
 ### Dropped
 
