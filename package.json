@@ -15,9 +15,10 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run validate:sounds && npm run test && npm run build",
+    "validate:sounds": "node scripts/validate-sounds.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
   retries: 0,
-  use: { baseURL: liveUrl ?? 'http://localhost:4173/mex-caller/' },
+  use: { baseURL: liveUrl ?? 'http://localhost:4173/' },
   projects: [
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
@@ -16,7 +16,7 @@ export default defineConfig({
     ? undefined
     : {
         command: 'npm run build && npm run preview -- --port 4173 --strictPort',
-        url: 'http://localhost:4173/mex-caller/',
+        url: 'http://localhost:4173/',
         reuseExistingServer: false,
       },
 });
