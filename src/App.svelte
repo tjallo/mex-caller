@@ -22,10 +22,10 @@
     starting = true;
     error = '';
     try {
-      // Must be called directly from the tap, before any await.
-      const resumed = context.resume();
-      const [, clips] = await Promise.all([resumed, loading]);
-      player = new CallPlayer(context, clips);
+      // Must be called directly from the tap, before any await. Not awaited: without a usable
+      // audio output it never settles, and the app must still start.
+      void context.resume();
+      player = new CallPlayer(context, await loading);
     } catch {
       error = 'The sounds did not load. Check your connection and try again.';
       loading = loadClips(PACK_URL, context);
@@ -35,6 +35,7 @@
   }
 
   function pick(face: Face) {
+    void context.resume(); // recovers audio that was blocked or interrupted
     if (first === null) {
       first = face;
       result = null;

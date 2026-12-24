@@ -83,3 +83,15 @@ test('all 21 calls play their own clip, without network requests', async ({ page
   expect((await recorded(page)).played).toEqual(expected);
   expect(requests).toEqual([]);
 });
+
+test('the app still starts when the audio output never responds', async ({ page }) => {
+  await page.addInitScript(() => {
+    AudioContext.prototype.resume = () => new Promise<void>(() => {});
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Start' }).click();
+
+  await throwDice(page, 5, 4);
+
+  await expect(page.getByRole('status')).toContainText('54');
+});

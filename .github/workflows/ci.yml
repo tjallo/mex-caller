@@ -20,6 +20,11 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npx playwright install --with-deps firefox chromium
+      # Runners have no sound card, and Firefox only plays audio with an output device.
+      - name: Start a virtual sound device
+        run: |
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
