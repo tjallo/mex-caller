@@ -2,7 +2,26 @@
 
 A web app that watches two dice through a phone camera and shouts the score like a darts caller.
 
-Work in progress. Everything runs on the device: no backend, no accounts, no analytics.
+Everything runs on the device: no backend, no accounts, no analytics. No picture ever leaves the phone.
+
+## Set it up
+
+1. Open https://mex.tjalle.nl in Chrome on an Android phone, tap **Start** and allow the camera.
+   Firefox works too, but reads more slowly, because it can't use the graphics chip.
+2. Put the phone on a stand, 30 to 50 cm above the table, looking **straight down** or nearly so. From
+   a low angle it also sees the sides of the dice, and then it makes mistakes.
+3. Aim the yellow square at the place where you throw. Only that part is read. Choose another lens or
+   zoom until each die is about a tenth of the square wide.
+4. Throw. The score comes about half a second after both dice lie still. A die that you keep can stay
+   on the table.
+
+- **Light:** bright and even. Avoid glare on the dice, and shadows of hands or the phone.
+- **Dice:** two ordinary dice with pips. Dark dice with light pips and the other way round both work.
+  Small dice, or pips that hardly stand out, are harder. Dice with numbers don't work.
+- **Wrong score?** Tap it and fill in the right dice. "?" means that the app isn't sure.
+- **Screen:** it stays on while the camera runs. Keep the phone on a charger for a long evening.
+- **Offline:** when the start screen says "works without internet", it does. In Chrome's menu, choose
+  _Add to Home screen_ to install it.
 
 ## Development
 
@@ -28,6 +47,12 @@ Set `BASE_URL` to run the end-to-end tests against a deployed site.
 
 `/?debug=1` shows what the model sees, how fast it reads and how long each call took. Its button saves
 the picture on the phone, to improve the model with. Nothing is sent anywhere.
+
+## Acceptance test
+
+`/#/test` counts 100 real throws. Every call counts as right, unless you tap that it wasn't. A call
+that starts more than a second after the dice lie still counts as wrong. The results stay on the phone
+until you copy them.
 
 ## Speed test
 

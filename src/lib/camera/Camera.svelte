@@ -34,6 +34,9 @@
   let choice = loadChoice();
   // Every new start makes the older ones out of date.
   let attempt = 0;
+  /** The camera may still be in use for a moment, for example after switching apps. */
+  const RETRIES = 3;
+  const RETRY_MS = 1000;
 
   function stop() {
     attempt += 1;
@@ -41,7 +44,7 @@
     camera = null;
   }
 
-  async function start() {
+  async function start(retries = RETRIES) {
     stop();
     const mine = attempt;
     problem = null;
@@ -55,13 +58,17 @@
         closeCamera(opened.stream);
         return;
       }
-      opened.stream.getVideoTracks()[0]?.addEventListener('ended', () => {
-        if (mine === attempt) problem = 'failed';
-      });
+      const [track] = opened.stream.getVideoTracks();
+      // The phone took the camera away. Firefox does not run a listener for this, only `onended`.
+      if (track) track.onended = () => mine === attempt && void start();
       zoomValue = opened.zoomValue;
       camera = opened;
     } catch (error) {
-      if (mine === attempt) problem = problemOf(error);
+      const found = problemOf(error);
+      if (retries > 0 && (found === 'busy' || found === 'failed')) {
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+        if (mine === attempt) void start(retries - 1);
+      } else if (mine === attempt) problem = found;
     }
   }
 
@@ -101,7 +108,7 @@
 <section aria-label="Camera">
   {#if problem}
     <p role="alert">{MESSAGES[problem]}</p>
-    <button onclick={start}>Try again</button>
+    <button onclick={() => start()}>Try again</button>
   {:else if camera}
     <div class="view">
       <video {@attach show(camera.stream)} autoplay playsinline muted></video>
@@ -153,7 +160,7 @@
   video {
     display: block;
     max-width: 100%;
-    max-height: 45dvh;
+    max-height: var(--camera-height, 45dvh);
   }
 
   /* The largest square in the middle: the part that the app reads. */

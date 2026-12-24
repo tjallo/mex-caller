@@ -13,6 +13,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,7 +22,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: npx playwright install --with-deps firefox chromium
+      # This download sometimes hangs, so it gets three tries.
+      - name: Install the test browsers
+        run: |
+          for try in 1 2 3; do
+            timeout 150 npx playwright install --with-deps firefox chromium && exit 0
+          done
+          exit 1
       # Runners have no sound card, and Firefox only plays audio with an output device.
       - name: Start a virtual sound device
         run: |

@@ -7,7 +7,15 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
   retries: 0,
-  use: { baseURL: liveUrl ?? 'http://localhost:4173/' },
+  // The tests run the dice model on the processor. The machines of GitHub are too slow for two at once.
+  workers: process.env.CI ? 1 : undefined,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
+  timeout: process.env.CI ? 60_000 : 30_000,
+  use: {
+    baseURL: liveUrl ?? 'http://localhost:4173/',
+    // Saving the whole site would slow down every test. Only offline.spec.ts allows it.
+    serviceWorkers: 'block',
+  },
   projects: [
     // Both browsers get fake cameras: a moving test image.
     {
