@@ -1,0 +1,7 @@
+.plan/
+dist/
+coverage/
+test-results/
+playwright-report/
+package-lock.json
+LICENSE
