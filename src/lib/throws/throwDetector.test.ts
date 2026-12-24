@@ -59,7 +59,13 @@ describe('a normal throw', () => {
     table.show((n) => [die(5, 5 - n), four], 300);
     const start = table.timeMs;
     expect(table.show([five, four], 2000)).toEqual([
-      { type: 'settled', faces: [5, 4], timeMs: start + 500, stillSinceMs: start },
+      {
+        type: 'settled',
+        faces: [5, 4],
+        kept: [false, false],
+        timeMs: start + 500,
+        stillSinceMs: start,
+      },
     ]);
   });
 
@@ -287,4 +293,90 @@ describe('matching dice', () => {
     const near = die(1, 2.2);
     expect(match([die(1, 1).box, die(1, 2).box], [near], 5)).toEqual([null, near]);
   });
+});
+
+describe('which die was kept', () => {
+  const two = die(2, 2);
+  const kept = (events: ThrowEvent[]) =>
+    events.map((event) => event.type === 'settled' && [event.faces, event.kept]);
+  /** A table on which 5-2 was called: the 5 is die 0, the 2 is die 1. */
+  const fiveTwo = () => {
+    const table = new Table();
+    table.show([die(5, 6), two], 1000);
+    return table;
+  };
+
+  it('is the one that stayed in its place, whatever order the dice are seen in', () => {
+    for (const reverse of [false, true]) {
+      const table = fiveTwo();
+      table.show([two], 1000);
+      const dice = [die(6, 8, 7), two];
+      expect(kept(table.show(reverse ? dice.reverse() : dice, 1000))).toEqual([
+        [
+          [6, 2],
+          [false, true],
+        ],
+      ]);
+      // Now the other die stays: it was die 0 and still is.
+      table.show([die(6, 8, 7)], 1000);
+      expect(kept(table.show([die(1, 3, 2), die(6, 8, 7)], 1000))).toEqual([
+        [
+          [6, 1],
+          [true, false],
+        ],
+      ]);
+    }
+  });
+
+  it('also when a hand covered it for a moment', () => {
+    const table = fiveTwo();
+    table.show([], 600);
+    expect(kept(table.show([two, die(4, 8, 7)], 1000))).toEqual([
+      [
+        [4, 2],
+        [false, true],
+      ],
+    ]);
+  });
+
+  it('is none when both were thrown', () => {
+    const table = fiveTwo();
+    table.show([], 1500);
+    expect(kept(table.show([die(2, 5, 8), die(5, 9, 2)], 1000))).toEqual([
+      [
+        [2, 5],
+        [false, false],
+      ],
+    ]);
+    // The same places and faces, after a cup covered them.
+    table.show([], 1500);
+    expect(kept(table.show([die(2, 5, 8), die(5, 9, 2)], 1000))).toEqual([
+      [
+        [2, 5],
+        [false, false],
+      ],
+    ]);
+  });
+
+  it('does not mix up the dice after a hand passed over', () => {
+    const table = fiveTwo();
+    table.show([], 600);
+    expect(table.show([two, die(5, 6)], 1000)).toEqual([{ type: 'unchanged' }]);
+    table.show([two], 1000);
+    expect(kept(table.show([two, die(4, 8, 7)], 1000))).toEqual([
+      [
+        [4, 2],
+        [false, true],
+      ],
+    ]);
+  });
+});
+
+it('does not call a later throw that was filled in by hand', () => {
+  const table = called();
+  table.show([], 1500);
+  const vague = [die(6, 3, 8, 0.4), die(1, 7, 8, 0.4)];
+  expect(table.show(vague, 2000)).toEqual([{ type: 'unsure' }]);
+  table.detector.accept();
+  expect(table.show([die(6, 3, 8), die(1, 7, 8)], 2000)).toEqual([]);
 });

@@ -23,6 +23,15 @@ Everything runs on the device: no backend, no accounts, no analytics. No picture
 - **Offline:** when the start screen says "works without internet", it does. In Chrome's menu, choose
   _Add to Home screen_ to install it.
 
+## Play a game
+
+**Play a game** on the start screen keeps track of the turns, the throws that are left, which dice may
+stay on the table, the Knight and the sips. Tap what the camera can't see: "I'm done", "Stuck!" and
+who was pointed at. **Undo** takes back one step at a time. The game survives a reload.
+
+The camera sees which die stayed on the table. For dice that you tap in, the app doesn't know that, so
+it can't warn about them.
+
 ## Development
 
 Needs Node 24 or newer.

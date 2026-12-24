@@ -1,0 +1,218 @@
+/** The rules of Mexxen (RULES.md) as a pure reducer. Sips and other news of a step are in `events`. */
+import { score, type Face, type Score } from '../scoring/score.ts';
+
+export type PlayerId = string;
+
+export interface Player {
+  id: PlayerId;
+  name: string;
+}
+
+export interface DieState {
+  id: 0 | 1;
+  face: Face;
+  /** Left on the table for this throw. It may then not be kept again. */
+  keptBefore: boolean;
+}
+export type Dice = readonly [DieState, DieState];
+
+export type Action =
+  | { type: 'throw'; dice: Dice }
+  | { type: 'point'; targetId: PlayerId }
+  | { type: 'stuck' }
+  | { type: 'done' }
+  | { type: 'nextRound' };
+
+export type GameEvent =
+  | {
+      type: 'drink';
+      playerId: PlayerId;
+      sips: number;
+      reason: 'knight' | 'goodbye' | 'point' | 'round';
+    }
+  | { type: 'newKnight'; playerId: PlayerId }
+  | { type: 'limit'; throws: number }
+  | { type: 'illegalKeep' }
+  | { type: 'turnOver'; playerId: PlayerId; score: Score };
+
+export interface Result {
+  playerId: PlayerId;
+  score: Score;
+}
+
+export interface GameState {
+  /** In the order in which they sit at the table. */
+  players: readonly Player[];
+  round: number;
+  starterId: PlayerId;
+  /** Throws per player in this round. */
+  limit: number;
+  mexes: number;
+  knightId: PlayerId | null;
+  /** The finished turns of this round, in order. */
+  results: readonly Result[];
+  turn: {
+    /** Throws that count. 3-1 does not. */
+    throws: number;
+    dice: Dice | null;
+    score: Score | null;
+  };
+  phase: 'throwing' | 'pointing' | 'roundOver';
+  /** What the last action caused. */
+  events: readonly GameEvent[];
+}
+
+const MAX_THROWS = 3;
+const NEW_TURN: GameState['turn'] = { throws: 0, dice: null, score: null };
+
+export function newGame(players: readonly Player[]): GameState {
+  const [first] = players;
+  if (!first || players.length < 2) throw new Error('A game needs at least two players');
+  return {
+    players,
+    round: 1,
+    starterId: first.id,
+    limit: MAX_THROWS,
+    mexes: 0,
+    knightId: null,
+    results: [],
+    turn: NEW_TURN,
+    phase: 'throwing',
+    events: [],
+  };
+}
+
+/** Whose turn it is. When the round is over: who starts the next one. */
+export function currentPlayer(state: GameState): Player {
+  const { players, results } = state;
+  const isOver = state.phase === 'roundOver';
+  const starterId = isOver ? losers(state)[0] : state.starterId;
+  const start = players.findIndex((player) => player.id === starterId);
+  return players[(start + (isOver ? 0 : results.length)) % players.length] as Player;
+}
+
+export const throwsLeft = (state: GameState): number =>
+  state.phase === 'roundOver' ? 0 : state.limit - state.turn.throws;
+
+/** The dice that may stay on the table for the next throw. */
+export function mayKeep(state: GameState): DieState[] {
+  const { dice, score: last } = state.turn;
+  // After 3-1, and after escaping Stuck (assumption A2), both dice are thrown again.
+  if (!dice || last?.kind === 'point' || last?.kind === 'stuck') return [];
+  return dice.filter((die) => die.face <= 2 && !die.keptBefore);
+}
+
+export const canStop = (state: GameState): boolean =>
+  state.phase === 'throwing' && state.turn.score !== null && state.turn.score.rank !== null;
+
+export const canBeStuck = (state: GameState): boolean =>
+  canStop(state) && state.turn.score?.kind === 'stuck';
+
+const rankOf = (result: Result) => result.score.rank as number;
+
+/** The players with the lowest score, in the order in which they threw. */
+export function losers(state: GameState): PlayerId[] {
+  if (state.phase !== 'roundOver') return [];
+  const lowest = Math.min(...state.results.map(rankOf));
+  return state.results.filter((result) => rankOf(result) === lowest).map((each) => each.playerId);
+}
+
+/** Handles one action. Returns the same state when the action is not possible now. */
+export function reduce(state: GameState, action: Action): GameState {
+  switch (action.type) {
+    case 'throw':
+      // Players throw on without tapping "Next round" first.
+      return handleThrow(state.phase === 'roundOver' ? nextRound(state) : state, action.dice);
+    case 'point': {
+      const isOther =
+        action.targetId !== currentPlayer(state).id &&
+        state.players.some((player) => player.id === action.targetId);
+      if (state.phase !== 'pointing' || !isOther) return state;
+      const drink = { type: 'drink', playerId: action.targetId, sips: 1, reason: 'point' } as const;
+      return { ...state, phase: 'throwing', events: [drink] };
+    }
+    case 'stuck':
+      return canBeStuck(state) ? endTurn(state, []) : state;
+    case 'done':
+      return canStop(state) ? endTurn(state, []) : state;
+    case 'nextRound':
+      return state.phase === 'roundOver' ? nextRound(state) : state;
+  }
+}
+
+function handleThrow(before: GameState, dice: Dice): GameState {
+  const { id } = currentPlayer(before);
+  const events: GameEvent[] = [];
+  const thrown = score(dice[0].face, dice[1].face);
+
+  const kept = dice.filter((die) => die.keptBefore);
+  const allowed = mayKeep(before).map((die) => die.id);
+  if (kept.length > 1 || kept.some((die) => !allowed.includes(die.id))) {
+    events.push({ type: 'illegalKeep' });
+  }
+
+  let { knightId, limit, mexes } = before;
+  if (thrown.kind === 'double') {
+    // The Knight from before this throw drinks. 1-1 costs a Knight who leaves one sip as well.
+    const isKnighted = thrown.key === '100' && knightId !== id;
+    if (knightId !== null) {
+      const reason = isKnighted ? 'goodbye' : 'knight';
+      events.push({ type: 'drink', playerId: knightId, sips: dice[0].face, reason });
+    }
+    if (isKnighted) {
+      knightId = id;
+      events.push({ type: 'newKnight', playerId: id });
+    }
+  }
+
+  if (thrown.kind === 'point') {
+    const turn = { ...before.turn, dice, score: thrown };
+    return { ...before, turn, phase: 'pointing', events };
+  }
+
+  const turn = { throws: before.turn.throws + 1, dice, score: thrown };
+  if (thrown.kind === 'mex') {
+    mexes += 1;
+    if (before.results.length === 0) {
+      if (turn.throws < limit) events.push({ type: 'limit', throws: turn.throws });
+      limit = turn.throws;
+    }
+  }
+  const state: GameState = { ...before, phase: 'throwing', turn, knightId, limit, mexes, events };
+  // Nothing beats mex, so it ends the turn (assumption A1).
+  return thrown.kind === 'mex' || turn.throws >= limit ? endTurn(state, events) : state;
+}
+
+function endTurn(state: GameState, events: readonly GameEvent[]): GameState {
+  const { id } = currentPlayer(state);
+  const last = state.turn.score as Score;
+  const results = [...state.results, { playerId: id, score: last }];
+  const over: GameEvent = { type: 'turnOver', playerId: id, score: last };
+  if (results.length < state.players.length) {
+    return { ...state, results, turn: NEW_TURN, events: [...events, over] };
+  }
+  const ended: GameState = { ...state, results, turn: NEW_TURN, phase: 'roundOver' };
+  const sips = 2 ** state.mexes;
+  const drinks = losers(ended).map((playerId): GameEvent => ({
+    type: 'drink',
+    playerId,
+    sips,
+    reason: 'round',
+  }));
+  return { ...ended, events: [...events, over, ...drinks] };
+}
+
+function nextRound(state: GameState): GameState {
+  return {
+    ...state,
+    round: state.round + 1,
+    // With a tie, the loser who threw first starts (assumption A3).
+    starterId: losers(state)[0] as PlayerId,
+    limit: MAX_THROWS,
+    mexes: 0,
+    results: [],
+    turn: NEW_TURN,
+    phase: 'throwing',
+    events: [],
+  };
+}

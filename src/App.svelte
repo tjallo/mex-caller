@@ -2,9 +2,13 @@
   import { APP_NAME, APP_VERSION, TAGLINE } from './lib/appInfo';
   import { CallPlayer, loadClips } from './lib/audio/player';
   import { YoloDetector } from './lib/detector/yolo';
+  import { newGame, type Player } from './lib/game/engine';
+  import { startOf, type Game } from './lib/game/history';
+  import { loadGame, saveGame, savePlayers } from './lib/game/storage';
   import { saveForOffline, startWaitingVersion, type OfflineState } from './lib/offline';
   import AcceptanceTest from './play/AcceptanceTest.svelte';
   import Play from './play/Play.svelte';
+  import Setup from './play/Setup.svelte';
 
   const { testing = false }: { testing?: boolean } = $props();
 
@@ -43,6 +47,25 @@
   // Afterwards, so the first throw doesn't wait for files that are only needed offline.
   void firstLoad.catch(() => {}).then(() => saveForOffline((state) => (offline = state)));
 
+  const savedGame = loadGame();
+  let game = $state.raw<Game | null>(null);
+  let isSettingUp = $state(false);
+
+  function changeGame(next: Game | null) {
+    game = next;
+    saveGame(next);
+  }
+  async function startGame(players: Player[]) {
+    savePlayers(players);
+    changeGame(startOf(newGame(players)));
+    isSettingUp = false;
+    await start();
+  }
+  async function continueGame() {
+    game = savedGame;
+    await start();
+  }
+
   let test = $state<AcceptanceTest>();
   const debug = new URLSearchParams(location.search).get('debug') === '1';
 
@@ -70,12 +93,22 @@
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
 <main>
-  {#if !player}
+  {#if !player && isSettingUp}
+    <Setup onready={startGame} oncancel={() => (isSettingUp = false)} />
+  {:else if !player}
     <h1>{APP_NAME}</h1>
     <p>{TAGLINE}</p>
     <button class="start" onclick={start} disabled={starting}>
       {starting ? 'Loading…' : 'Start'}
     </button>
+    {#if !testing}
+      {#if savedGame}
+        <button class="other" onclick={continueGame} disabled={starting}>Continue the game</button>
+      {/if}
+      <button class="other" onclick={() => (isSettingUp = true)} disabled={starting}>
+        {savedGame ? 'New game' : 'Play a game'}
+      </button>
+    {/if}
     {#if error}<p role="alert">{error}</p>{/if}
     {#if testing}<p>Acceptance test: 100 throws</p>{/if}
     <small>
@@ -90,6 +123,8 @@
       {progress}
       load={readerLoaded}
       {debug}
+      {game}
+      ongame={changeGame}
       oncall={(called, delayMs) => test?.add(called, delayMs)}
     />
     {#if testing}<AcceptanceTest bind:this={test} device={() => detector.description} />{/if}
@@ -120,6 +155,14 @@
   .start {
     padding: 1rem 3rem;
     font-size: 2rem;
+  }
+
+  .other {
+    min-height: 3rem;
+    padding: 0 1.5rem;
+    background: #232c38;
+    color: inherit;
+    font-size: 1.25rem;
   }
 
   small {
