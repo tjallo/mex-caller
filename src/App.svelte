@@ -2,7 +2,11 @@
   import { APP_NAME, APP_VERSION, TAGLINE } from './lib/appInfo';
   import { CallPlayer, loadClips } from './lib/audio/player';
   import { YoloDetector } from './lib/detector/yolo';
+  import { saveForOffline, startWaitingVersion, type OfflineState } from './lib/offline';
+  import AcceptanceTest from './play/AcceptanceTest.svelte';
   import Play from './play/Play.svelte';
+
+  const { testing = false }: { testing?: boolean } = $props();
 
   const PACK_URL = `${import.meta.env.BASE_URL}sounds/en-placeholder/`;
   const context = new AudioContext();
@@ -25,7 +29,7 @@
     reader.catch(() => {}); // reported on the play screen
     return reader;
   }
-  void loadReader();
+  const firstLoad = loadReader();
 
   /** The load that is running or done, or a new one after a failure. */
   function readerLoaded(): Promise<void> {
@@ -34,6 +38,12 @@
     return loaded;
   }
 
+  let offline = $state<OfflineState | null>(null);
+  void startWaitingVersion(() => starting || player !== null);
+  // Afterwards, so the first throw doesn't wait for files that are only needed offline.
+  void firstLoad.catch(() => {}).then(() => saveForOffline((state) => (offline = state)));
+
+  let test = $state<AcceptanceTest>();
   const debug = new URLSearchParams(location.search).get('debug') === '1';
 
   async function start() {
@@ -67,9 +77,22 @@
       {starting ? 'Loading…' : 'Start'}
     </button>
     {#if error}<p role="alert">{error}</p>{/if}
-    <small>Version {APP_VERSION}</small>
+    {#if testing}<p>Acceptance test: 100 throws</p>{/if}
+    <small>
+      Version {APP_VERSION}{#if offline === 'ready'}, works without internet{:else if offline === 'saving'},
+        saving for use without internet…{/if}
+    </small>
   {:else}
-    <Play {context} {player} {detector} {progress} load={readerLoaded} {debug} />
+    <Play
+      {context}
+      {player}
+      {detector}
+      {progress}
+      load={readerLoaded}
+      {debug}
+      oncall={(called, delayMs) => test?.add(called, delayMs)}
+    />
+    {#if testing}<AcceptanceTest bind:this={test} device={() => detector.description} />{/if}
   {/if}
 </main>
 
@@ -86,6 +109,12 @@
     margin: 0 auto;
     padding: 1rem;
     text-align: center;
+  }
+
+  @media (orientation: landscape) and (max-height: 40rem) {
+    main {
+      max-width: none;
+    }
   }
 
   .start {

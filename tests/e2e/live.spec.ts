@@ -27,12 +27,8 @@ async function open(page: Page, path = './') {
 
       const image = new Image();
       image.src = `data:image/jpeg;base64,${picture}`;
-      const canvas = document.createElement('canvas');
-      canvas.width = 854;
-      canvas.height = 480;
-      const context = canvas.getContext('2d') as CanvasRenderingContext2D;
       const left = (854 - 480) / 2;
-      const draw = () => {
+      const draw = (context: CanvasRenderingContext2D) => {
         // Bare cloth from the picture, stretched over the whole table.
         context.drawImage(image, 300, 20, 160, 90, 0, 0, 854, 480);
         const { one, two, third } = stage.scene;
@@ -41,11 +37,14 @@ async function open(page: Page, path = './') {
         if (one) put(58, 85, ...one);
         if (two) put(188, 278, 0, 0);
         if (third) put(58, 85, 250, 40);
-        requestAnimationFrame(draw);
+        requestAnimationFrame(() => draw(context));
       };
       navigator.mediaDevices.getUserMedia = async () => {
         await image.decode();
-        draw();
+        const canvas = document.createElement('canvas');
+        canvas.width = 854;
+        canvas.height = 480;
+        draw(canvas.getContext('2d') as CanvasRenderingContext2D);
         return canvas.captureStream(30);
       };
     },
@@ -131,4 +130,45 @@ test('the debug view shows what the model sees, and saves a picture', async ({ p
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save this picture' }).click();
   expect((await download).suggestedFilename()).toMatch(/^mex-.*-read-(12|21)\.jpg$/);
+});
+
+test('muting stays on after a reload', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Sound on' }).click();
+  await show(page, BOTH);
+  await expect(page.getByRole('status').first()).toContainText('MEX!');
+  expect(await calls(page)).toBe(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'Muted' })).toBeVisible();
+});
+
+test('the acceptance test counts calls, and survives a reload', async ({ page }) => {
+  await open(page, './#/test');
+  const panel = page.getByRole('region', { name: 'Acceptance test' });
+  await show(page, BOTH);
+  await expect(panel).toContainText('Throw 1 of 100: 1 right, 0 not');
+  await page.getByRole('button', { name: 'Wrong score' }).click();
+  await page.getByRole('button', { name: 'No call or "?"' }).click();
+  await expect(panel).toContainText('Throw 2 of 100: 0 right, 2 not');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Copy results' }).click();
+  await expect(panel).toContainText('right 1 of 1 throws');
+  await page.reload();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(panel).toContainText('Throw 1 of 100: 1 right');
+});
+
+test('the camera comes back after the phone took it away', async ({ page }) => {
+  await open(page);
+  const video = page.locator('video');
+  await expect(video).toBeVisible();
+  await video.evaluate((element: HTMLVideoElement) => {
+    const track = (element.srcObject as MediaStream).getVideoTracks()[0];
+    track?.stop();
+    track?.dispatchEvent(new Event('ended'));
+  });
+  await show(page, BOTH);
+  await expect(page.getByRole('status').first()).toContainText('MEX!');
 });

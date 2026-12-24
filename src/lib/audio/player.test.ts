@@ -75,4 +75,16 @@ describe('CallPlayer', () => {
     player.play('31');
     expect(sources).toHaveLength(0);
   });
+
+  it('is silent while muted, and cuts off the current call', () => {
+    const { player, sources } = setup();
+    player.play('21');
+    player.muted = true;
+    expect(sources[0]?.stop).toHaveBeenCalledOnce();
+    player.play('54');
+    expect(sources).toHaveLength(1);
+    player.muted = false;
+    player.play('54');
+    expect(sources).toHaveLength(2);
+  });
 });

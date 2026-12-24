@@ -30,6 +30,7 @@ export async function loadClips(
 /** Plays one call at a time: a new call cuts off the previous one. */
 export class CallPlayer {
   private current: AudioBufferSourceNode | null = null;
+  private silent = false;
   private readonly context: AudioContext;
   private readonly clips: ReadonlyMap<CallKey, AudioBuffer>;
 
@@ -38,9 +39,19 @@ export class CallPlayer {
     this.clips = clips;
   }
 
+  get muted(): boolean {
+    return this.silent;
+  }
+
+  /** Muting also cuts off the current call. */
+  set muted(muted: boolean) {
+    this.silent = muted;
+    if (muted) this.current?.stop();
+  }
+
   play(key: CallKey): void {
     const buffer = this.clips.get(key);
-    if (!buffer) return;
+    if (!buffer || this.silent) return;
 
     this.current?.stop();
     const source = this.context.createBufferSource();

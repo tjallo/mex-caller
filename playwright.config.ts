@@ -7,7 +7,11 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
   retries: 0,
-  use: { baseURL: liveUrl ?? 'http://localhost:4173/' },
+  use: {
+    baseURL: liveUrl ?? 'http://localhost:4173/',
+    // Saving the whole site would slow down every test. Only offline.spec.ts allows it.
+    serviceWorkers: 'block',
+  },
   projects: [
     // Both browsers get fake cameras: a moving test image.
     {

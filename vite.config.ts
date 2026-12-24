@@ -1,11 +1,12 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vitest/config';
+import { serviceWorkerPlugin } from './scripts/service-worker.ts';
 
 export default defineConfig({
   // Relative asset links, so the static build works under any path.
   base: './',
   publicDir: 'static',
-  plugins: [svelte()],
+  plugins: [svelte(), serviceWorkerPlugin()],
   preview: {
     // The same policy as the live site, so the end-to-end tests notice what it blocks.
     headers: {
