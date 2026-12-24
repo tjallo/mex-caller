@@ -1,0 +1,55 @@
+name: Release
+
+# Pushing a version tag (x.y.z) builds the static site and publishes it as a GitHub release.
+# Speedmeister follows the latest release, so publishing one deploys it.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Only release commits that are on main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "Tag $GITHUB_REF_NAME is not on main." >&2; exit 1; }
+      - name: Check the version and the changelog
+        run: node scripts/release-notes.ts "$GITHUB_REF_NAME"
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Pack the static site
+        run: tar -C dist --owner=0 --group=0 -czf "mex-caller-$GITHUB_REF_NAME.tar.gz" .
+      # gh uploads the file to a draft first, so a published release always has its file.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release-notes.ts "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" "mex-caller-$GITHUB_REF_NAME.tar.gz" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
