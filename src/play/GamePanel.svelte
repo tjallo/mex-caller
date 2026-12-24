@@ -60,7 +60,7 @@
       {/if}
       <button disabled={!canStop(game)} onclick={() => onaction({ type: 'done' })}>I'm done</button>
     {/if}
-    <button disabled={!canUndo} onclick={onundo}>Undo</button>
+    <button class="undo" disabled={!canUndo} onclick={onundo}>Undo</button>
   </div>
 
   <ol class="players">
@@ -127,6 +127,11 @@
 
   .actions .main {
     background: #f4c542;
+  }
+
+  .actions .undo {
+    background: #232c38;
+    color: inherit;
   }
 
   button:disabled {

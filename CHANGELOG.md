@@ -4,6 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- Game mode for two or more players: turns, throws left, dice that may be kept, point, stuck, the Knight, mexes and sips.
+- Undo, and a game that survives a reload. Correcting a score also corrects the game.
+
+### Fixed
+
+- After filling in a "?" by hand, the camera no longer calls the same dice again.
+
 ## [0.2.0] - 2026-12-24
 
 Version 0.1.0 was never published.
