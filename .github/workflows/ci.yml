@@ -22,11 +22,26 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, chromium]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       # This download sometimes hangs, so it gets three tries.
-      - name: Install the test browsers
+      - name: Install the test browser
         run: |
           for try in 1 2 3; do
-            timeout 150 npx playwright install --with-deps firefox chromium && exit 0
+            timeout 150 npx -w apps/web playwright install --with-deps ${{ matrix.browser }} && exit 0
           done
           exit 1
       # Runners have no sound card, and Firefox only plays audio with an output device.
@@ -34,9 +49,9 @@ jobs:
         run: |
           sudo apt-get install -y pulseaudio
           pulseaudio --start --exit-idle-time=-1
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: test-results
-          path: test-results/
+          name: test-results-${{ matrix.browser }}
+          path: apps/web/test-results/

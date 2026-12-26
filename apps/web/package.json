@@ -1,0 +1,28 @@
+{
+  "name": "@mex-caller/web",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "copy:litert": "node scripts/copy-litert.ts",
+    "predev": "npm run copy:litert",
+    "dev": "vite",
+    "prebuild": "npm run copy:litert",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test:e2e": "playwright test",
+    "validate:sounds": "node scripts/validate-sounds.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tsconfig/svelte": "^5.0.9",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@litertjs/core": "^2.6.0"
+  }
+}

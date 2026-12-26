@@ -4,30 +4,28 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "copy:litert": "node scripts/copy-litert.ts",
-    "predev": "npm run copy:litert",
-    "dev": "vite",
-    "prebuild": "npm run copy:litert",
-    "build": "vite build",
-    "preview": "vite preview",
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "preview": "npm run preview -w apps/web --",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
+    "validate:sounds": "npm run validate:sounds -w apps/web",
     "test": "vitest run --coverage",
-    "test:e2e": "playwright test",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run validate:sounds && npm run test && npm run build",
-    "validate:sounds": "node scripts/validate-sounds.ts"
+    "test:e2e": "npm run test:e2e -w apps/web --",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run validate:sounds && npm run test && npm run build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.66.1",
-    "@sveltejs/vite-plugin-svelte": "^7.4.0",
-    "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
@@ -36,14 +34,8 @@
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",
-    "svelte": "^5.63.0",
-    "svelte-check": "^4.8.2",
     "typescript": "~6.0",
     "typescript-eslint": "^8.77.0",
-    "vite": "^8.4.6",
     "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "@litertjs/core": "^2.6.0"
   }
 }

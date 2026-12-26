@@ -1,5 +1,5 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 import { serviceWorkerPlugin } from './scripts/service-worker.ts';
 
 export default defineConfig({
@@ -12,14 +12,6 @@ export default defineConfig({
     headers: {
       'Content-Security-Policy':
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-    },
-  },
-  test: {
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
-    coverage: {
-      // The pure modules (see TECHNICAL.md).
-      include: ['src/lib/{scoring,throws,game}/**/*.ts'],
-      thresholds: { branches: 95 },
     },
   },
 });

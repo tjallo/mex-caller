@@ -16,7 +16,7 @@ npm run dev
 | `npm run dev`      | Starts the app and reloads it after every change       |
 | `npm run check`    | Format, lint, types, sound packs, unit tests and build |
 | `npm run test:e2e` | Tests the built app in Firefox and Chromium            |
-| `npm run build`    | Writes the static site to `dist/`                      |
+| `npm run build`    | Writes the static site to `apps/web/dist/`             |
 
 Install the test browsers once with `npx playwright install firefox chromium`. Set `BASE_URL` to run the browser tests against a site that is already online.
 
@@ -34,18 +34,18 @@ Then open `http://localhost:4173` on the phone.
 
 ## Where things are
 
-| Folder             | What it holds                                                      |
-| ------------------ | ------------------------------------------------------------------ |
-| `src/lib/scoring`  | From two numbers to a score                                        |
-| `src/lib/throws`   | Decides [when a throw counts](../how-it-works#when-a-throw-counts) |
-| `src/lib/game`     | The [rules](../reference/rules), undo and corrections              |
-| `src/lib/detector` | Runs the [dice model](../reference/model) in a worker              |
-| `src/lib/camera`   | Camera, lenses and zoom                                            |
-| `src/lib/live`     | Connects camera, model and throw detector                          |
-| `src/lib/audio`    | [Sound packs](../reference/sound-packs) and playing them           |
-| `src/play`         | The screens                                                        |
-| `training`         | Python scripts for the data and the [training](./train-a-model)    |
-| `docs`             | This site                                                          |
+| Folder                      | What it holds                                                      |
+| --------------------------- | ------------------------------------------------------------------ |
+| `apps/web/src/lib/scoring`  | From two numbers to a score                                        |
+| `apps/web/src/lib/throws`   | Decides [when a throw counts](../how-it-works#when-a-throw-counts) |
+| `apps/web/src/lib/game`     | The [rules](../reference/rules), undo and corrections              |
+| `apps/web/src/lib/detector` | Runs the [dice model](../reference/model) in a worker              |
+| `apps/web/src/lib/camera`   | Camera, lenses and zoom                                            |
+| `apps/web/src/lib/live`     | Connects camera, model and throw detector                          |
+| `apps/web/src/lib/audio`    | [Sound packs](../reference/sound-packs) and playing them           |
+| `apps/web/src/play`         | The screens                                                        |
+| `training`                  | Python scripts for the data and the [training](./train-a-model)    |
+| `docs`                      | This site                                                          |
 
 `scoring`, `throws` and `game` are pure: they don't use the browser or the clock. The time is an argument. That is why the tests can play hours of dice in a second.
 

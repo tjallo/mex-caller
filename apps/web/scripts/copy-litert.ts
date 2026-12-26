@@ -2,7 +2,7 @@
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const source = new URL('../node_modules/@litertjs/core/wasm/', import.meta.url);
+const source = new URL('.', import.meta.resolve('@litertjs/core/wasm/litert_wasm_internal.js'));
 const target = new URL('../static/litert/', import.meta.url);
 
 // Single-threaded builds: with relaxed SIMD, and a fallback for browsers without it.

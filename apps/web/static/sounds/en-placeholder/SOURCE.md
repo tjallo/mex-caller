@@ -12,4 +12,4 @@ Synthetic speech, meant to be replaced by real recordings (milestone M7).
 The 2-1 clip says "Twenty-one!", not "MEX!": the speech tool didn't pronounce "Mex" clearly. It is
 louder than the other calls.
 
-Regenerate with `scripts/make_placeholder_pack.py`. No model files are stored in the repository.
+Regenerate with `apps/web/scripts/make_placeholder_pack.py`. No model files are stored in the repository.

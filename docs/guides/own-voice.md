@@ -49,7 +49,7 @@ The call, a dash, and a letter for the take: `54-a.m4a`, `54-b.m4a`. Any audio f
 Put the files in one folder and run:
 
 ```sh
-node scripts/import-recordings.ts ~/recordings nl-mine "Nederlands" nl CC-BY-4.0
+node apps/web/scripts/import-recordings.ts ~/recordings nl-mine "Nederlands" nl CC-BY-4.0
 ```
 
 The arguments are the folder, an id for the pack, the name that the app shows, the language and the licence.
@@ -58,6 +58,6 @@ The script cuts off the silence, makes all calls equally loud and converts them 
 
 ## Finish
 
-1. Write in `static/sounds/nl-mine/SOURCE.md` whose voice it is.
+1. Write in `apps/web/static/sounds/nl-mine/SOURCE.md` whose voice it is.
 2. Run `npm run dev` and listen. The start screen now has a voice picker.
 3. Run `npm run check`. It also checks the sound packs.

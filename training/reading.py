@@ -1,4 +1,4 @@
-"""Reads dice from model output exactly as the app does (src/lib/detector), and scores it."""
+"""Reads dice from model output exactly as the app does (apps/web/src/lib/detector), and scores it."""
 
 from collections import Counter
 from dataclasses import dataclass, field

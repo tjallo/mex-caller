@@ -23,6 +23,6 @@ uv run training/evaluate.py training/runs/dice/weights/best.pt
 uv run training/export.py
 ```
 
-The first command shows how many test dice are read correctly for each number, and draws the mistakes. The second one writes both versions of the model to `static/models/`. It stops if they give other answers than the original.
+The first command shows how many test dice are read correctly for each number, and draws the mistakes. The second one writes both versions of the model to `apps/web/static/models/`. It stops if they give other answers than the original.
 
 Then write the results in [`training/MODEL.md`](https://github.com/tjallo/mex-caller/blob/main/training/MODEL.md), run `npm run check` and `npm run test:e2e`, and [test it with 100 throws](./acceptance-test).

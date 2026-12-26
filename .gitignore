@@ -9,7 +9,7 @@ playwright-report/
 /training/runs/
 .env
 .env.*
-/static/litert/
+/apps/web/static/litert/
 __pycache__/
 /docs/.vitepress/dist/
 /docs/.vitepress/cache/

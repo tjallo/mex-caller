@@ -1,8 +1,8 @@
 /** Keeps the documentation in step with the code. */
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { parseManifest } from '../src/lib/audio/pack.ts';
-import { CALL_KEYS } from '../src/lib/scoring/score.ts';
+import { parseManifest } from '../apps/web/src/lib/audio/pack.ts';
+import { CALL_KEYS } from '../apps/web/src/lib/scoring/score.ts';
 
 const read = (page: string) => readFileSync(`docs/${page}.md`, 'utf8');
 /** The part under one heading, up to the next heading of the same level. */

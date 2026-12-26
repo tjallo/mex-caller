@@ -5,7 +5,7 @@ test-results/
 playwright-report/
 package-lock.json
 LICENSE
-static/litert/
+apps/web/static/litert/
 datasets/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
