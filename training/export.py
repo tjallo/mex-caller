@@ -14,8 +14,8 @@
 """Export the trained dice model for the browser, and check that it still gives the same answers.
 
 Usage: uv run training/export.py [MODEL]
-Without MODEL it uses training/runs/dice/weights/best.pt. Writes static/models/dice-<size>.tflite
-for the GPU (640) and the CPU (416). This never trains.
+Without MODEL it uses training/runs/dice/weights/best.pt. Writes
+apps/web/static/models/dice-<size>.tflite for the GPU (640) and the CPU (416). This never trains.
 """
 
 import argparse
@@ -29,7 +29,7 @@ from PIL import Image
 from reading import overlap, square, to_input, to_readings
 
 SIZES = (640, 416)
-TARGET = Path(__file__).resolve().parents[1] / "static/models"
+TARGET = Path(__file__).resolve().parents[1] / "apps/web/static/models"
 SAME = 0.99  # the share of dice that both must read the same
 
 

@@ -6,10 +6,13 @@ import { sortRecordings } from './recordings.ts';
 
 const [folder, id, name, language, license] = process.argv.slice(2);
 if (!folder || !id || !name || !language || !license) {
-  console.error('Usage: node scripts/import-recordings.ts FOLDER ID NAME LANGUAGE LICENCE');
+  console.error(
+    'Usage: node apps/web/scripts/import-recordings.ts FOLDER ID NAME LANGUAGE LICENCE',
+  );
   process.exit(1);
 }
-const target = join('static/sounds', id);
+const sounds = join(import.meta.dirname, '../static/sounds');
+const target = join(sounds, id);
 const { calls, errors } = sortRecordings(readdirSync(folder));
 if (!/^[a-z0-9-]+$/.test(id)) errors.push('the id may only have small letters, digits and dashes');
 else if (existsSync(target))
@@ -41,7 +44,7 @@ const manifest = { id, name, language, license, calls: Object.fromEntries(clips)
 writeFileSync(join(target, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 writeFileSync(join(target, 'SOURCE.md'), `# ${name}\n\nRecorded by: TODO\n\nLicence: ${license}\n`);
 
-const list = 'static/sounds/packs.json';
+const list = join(sounds, 'packs.json');
 const packs = JSON.parse(readFileSync(list, 'utf8')) as { id: string; name: string }[];
 writeFileSync(list, `${JSON.stringify([...packs, { id, name }], null, 2)}\n`);
 console.log(`Made ${target}. Now write in ${join(target, 'SOURCE.md')} whose voice it is.`);

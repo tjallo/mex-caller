@@ -44,7 +44,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Pack the static site
-        run: tar -C dist --owner=0 --group=0 -czf "mex-caller-$GITHUB_REF_NAME.tar.gz" .
+        run: tar -C apps/web/dist --owner=0 --group=0 -czf "mex-caller-$GITHUB_REF_NAME.tar.gz" .
       # gh uploads the file to a draft first, so a published release always has its file.
       - name: Publish the release
         env:

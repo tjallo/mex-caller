@@ -1,6 +1,6 @@
 # Sound packs
 
-A sound pack is a folder in `static/sounds/` with a `manifest.json`, the clips and a `SOURCE.md` that says where the voice comes from. The [import script](../guides/own-voice) makes all of this for you.
+A sound pack is a folder in `apps/web/static/sounds/` with a `manifest.json`, the clips and a `SOURCE.md` that says where the voice comes from. The [import script](../guides/own-voice) makes all of this for you.
 
 ## Manifest
 
@@ -29,7 +29,7 @@ This one is shortened. A real manifest has all [21 calls](#the-21-calls).
 
 ## List of packs
 
-`static/sounds/packs.json` lists the `id` and `name` of every pack. The first one is the standard voice. The voice picker appears with two or more.
+`apps/web/static/sounds/packs.json` lists the `id` and `name` of every pack. The first one is the standard voice. The voice picker appears with two or more.
 
 ## The 21 calls
 

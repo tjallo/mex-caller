@@ -7,11 +7,11 @@ import ts from 'typescript-eslint';
 export default ts.config(
   {
     ignores: [
-      'dist/',
-      'static/litert/',
+      '**/dist/',
+      'apps/web/static/litert/',
       'coverage/',
-      'test-results/',
-      'playwright-report/',
+      '**/test-results/',
+      '**/playwright-report/',
       'training/',
       'docs/.vitepress/dist/',
       'docs/.vitepress/cache/',

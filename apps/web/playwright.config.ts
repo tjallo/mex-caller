@@ -7,8 +7,9 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
   retries: 0,
-  // The tests run the dice model on the processor. The machines of GitHub are too slow for two at once.
-  workers: process.env.CI ? 1 : undefined,
+  // The tests run the dice model on the processor. The machines of GitHub are too slow for two at
+  // once, and with more than four a fast laptop also misses throws.
+  workers: process.env.CI ? 1 : 4,
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   timeout: process.env.CI ? 60_000 : 30_000,
   use: {
