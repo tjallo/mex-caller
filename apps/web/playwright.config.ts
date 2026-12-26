@@ -46,9 +46,17 @@ export default defineConfig({
   ],
   webServer: liveUrl
     ? undefined
-    : {
-        command: 'npm run build && npm run preview -- --port 4173 --strictPort',
-        url: 'http://localhost:4173/',
-        reuseExistingServer: false,
-      },
+    : [
+        {
+          // Not over IPv6: from there, Firefox finds no addresses for a direct connection.
+          command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+          url: 'http://localhost:4173/',
+          reuseExistingServer: false,
+        },
+        {
+          command: 'node ../server/src/main.ts',
+          url: 'http://127.0.0.1:8787/signal',
+          reuseExistingServer: false,
+        },
+      ],
 });

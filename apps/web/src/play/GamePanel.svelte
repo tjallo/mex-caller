@@ -1,22 +1,18 @@
 <script lang="ts">
-  import {
-    canBeStuck,
-    canStop,
-    currentPlayer,
-    losers,
-    type Action,
-    type GameState,
-  } from '../lib/game/engine';
+  import type { TapAction } from '@mex-caller/protocol';
+  import { canBeStuck, canStop, currentPlayer, losers, type GameState } from '../lib/game/engine';
   import { hint, news, throwCount } from '../lib/game/news';
 
   interface Props {
     game: GameState;
     canUndo: boolean;
-    onaction: (action: Action) => void;
+    onaction: (action: TapAction) => void;
     onundo: () => void;
+    /** Changes the players. Only between rounds. */
+    onplayers: () => void;
     onend: () => void;
   }
-  const { game, canUndo, onaction, onundo, onend }: Props = $props();
+  const { game, canUndo, onaction, onundo, onplayers, onend }: Props = $props();
 
   const player = $derived(currentPlayer(game));
   const lost = $derived(losers(game));
@@ -54,6 +50,7 @@
       {/each}
     {:else if game.phase === 'roundOver'}
       <button class="main" onclick={() => onaction({ type: 'nextRound' })}>Next round</button>
+      <button onclick={onplayers}>Change players</button>
     {:else}
       {#if canBeStuck(game)}
         <button class="main" onclick={() => onaction({ type: 'stuck' })}>Stuck!</button>

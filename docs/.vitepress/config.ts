@@ -21,6 +21,7 @@ export default defineConfig({
         items: [
           { text: 'Call the scores', link: '/start/call-scores' },
           { text: 'Play a game', link: '/start/play-a-game' },
+          { text: 'Use a remote control', link: '/start/remote-control' },
         ],
       },
       { text: 'How it works', link: '/how-it-works' },

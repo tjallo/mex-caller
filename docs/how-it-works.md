@@ -39,6 +39,16 @@ If both dice are out of sight for more than a second, the app assumes that they 
 
 When the app reads a die wrongly, tap the score and then the right dice. The right score is called, and it stays until the next throw. In a game, the last throw is replaced, and turns and sips are worked out again.
 
+## The remote control
+
+The main phone is in charge: it has the game, the camera and the sound. A [remote](./start/remote-control) sends what you tap, and gets the new score back. If two people tap at the same moment, the second tap is refused, so a turn never ends twice.
+
+The QR code holds a secret that the server never gets. The phones use it to encrypt what they say to each other:
+
+1. Both phones connect to the server, which passes on messages that it can't read. The remote already works now.
+2. Through it, the phones tell each other where they can be reached, and try to connect directly.
+3. If that works, everything goes directly from phone to phone. If not, taps and scores keep going through the server, but the picture of the camera is not available.
+
 ## Playing without internet
 
 A pub cellar has no signal. At the first visit, the app saves itself on the phone: the page, the model and the sounds. The start screen shows **works without internet** once that is done.

@@ -1,6 +1,6 @@
 {
   "name": "mex-caller",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -13,6 +13,7 @@
   },
   "scripts": {
     "dev": "npm run dev -w apps/web",
+    "dev:server": "npm run dev -w apps/server",
     "build": "npm run build -w apps/web",
     "preview": "npm run preview -w apps/web --",
     "format": "prettier --write .",

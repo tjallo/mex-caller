@@ -16,7 +16,7 @@ At the end of this page, a new version is on GitHub and on [mex.tjalle.nl](https
    git push origin x.y.z
    ```
 
-GitHub then runs all checks, builds the site and publishes `mex-caller-x.y.z.tar.gz`. The server follows the latest release by itself.
+GitHub then runs all checks, builds the site and publishes `mex-caller-x.y.z.tar.gz`. The server follows the latest release by itself. The service for [remotes](./self-host#the-remote-control) goes to `ghcr.io/tjallo/mex-caller-server`.
 
 ## When something goes wrong
 
