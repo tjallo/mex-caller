@@ -235,9 +235,8 @@ function endTurn(state: GameState, events: readonly GameEvent[]): GameState {
 }
 
 function nextRound(state: GameState): GameState {
-  const { nextStarterId: _, ...rest } = state;
-  return {
-    ...rest,
+  const next: GameState = {
+    ...state,
     round: state.round + 1,
     starterId: nextStarter(state),
     limit: MAX_THROWS,
@@ -247,4 +246,6 @@ function nextRound(state: GameState): GameState {
     phase: 'throwing',
     events: [],
   };
+  delete next.nextStarterId;
+  return next;
 }

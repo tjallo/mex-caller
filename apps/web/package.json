@@ -23,6 +23,8 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
-    "@litertjs/core": "^2.6.0"
+    "@litertjs/core": "^2.6.0",
+    "@mex-caller/protocol": "*",
+    "uqr": "^0.1.3"
   }
 }
