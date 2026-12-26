@@ -21,7 +21,8 @@ export type Action =
   | { type: 'point'; targetId: PlayerId }
   | { type: 'stuck' }
   | { type: 'done' }
-  | { type: 'nextRound' };
+  | { type: 'nextRound' }
+  | { type: 'players'; players: readonly Player[] };
 
 export type GameEvent =
   | {
@@ -49,6 +50,8 @@ export interface GameState {
   limit: number;
   mexes: number;
   knightId: PlayerId | null;
+  /** Who starts the next round, when the player who should has left. */
+  nextStarterId?: PlayerId;
   /** The finished turns of this round, in order. */
   results: readonly Result[];
   turn: {
@@ -86,7 +89,7 @@ export function newGame(players: readonly Player[]): GameState {
 export function currentPlayer(state: GameState): Player {
   const { players, results } = state;
   const isOver = state.phase === 'roundOver';
-  const starterId = isOver ? losers(state)[0] : state.starterId;
+  const starterId = isOver ? nextStarter(state) : state.starterId;
   const start = players.findIndex((player) => player.id === starterId);
   return players[(start + (isOver ? 0 : results.length)) % players.length] as Player;
 }
@@ -117,6 +120,10 @@ export function losers(state: GameState): PlayerId[] {
   return state.results.filter((result) => rankOf(result) === lowest).map((each) => each.playerId);
 }
 
+// With a tie, the loser who threw first starts (assumption A3).
+const nextStarter = (state: GameState): PlayerId =>
+  state.nextStarterId ?? (losers(state)[0] as PlayerId);
+
 /** Handles one action. Returns the same state when the action is not possible now. */
 export function reduce(state: GameState, action: Action): GameState {
   switch (action.type) {
@@ -137,7 +144,32 @@ export function reduce(state: GameState, action: Action): GameState {
       return canStop(state) ? endTurn(state, []) : state;
     case 'nextRound':
       return state.phase === 'roundOver' ? nextRound(state) : state;
+    case 'players':
+      return canChangePlayers(state) && isValid(action.players)
+        ? changePlayers(state, action.players)
+        : state;
   }
+}
+
+/** Only between rounds, so the turns and sips of a round stay right. */
+export const canChangePlayers = (state: GameState): boolean => state.phase === 'roundOver';
+
+const isValid = (players: readonly Player[]): boolean =>
+  players.length >= 2 && new Set(players.map((player) => player.id)).size === players.length;
+
+function changePlayers(state: GameState, players: readonly Player[]): GameState {
+  const stays = (id: PlayerId) => players.some((player) => player.id === id);
+  // When the player who should start has left, the next one at the table starts.
+  const start = state.players.findIndex((player) => player.id === nextStarter(state));
+  const order = [...state.players.slice(start), ...state.players.slice(0, start)];
+  const starter = order.find((player) => stays(player.id)) ?? (players[0] as Player);
+  return {
+    ...state,
+    players,
+    nextStarterId: starter.id,
+    knightId: state.knightId !== null && stays(state.knightId) ? state.knightId : null,
+    events: state.events.filter((event) => !('playerId' in event) || stays(event.playerId)),
+  };
 }
 
 function handleThrow(before: GameState, dice: Dice): GameState {
@@ -203,11 +235,11 @@ function endTurn(state: GameState, events: readonly GameEvent[]): GameState {
 }
 
 function nextRound(state: GameState): GameState {
+  const { nextStarterId: _, ...rest } = state;
   return {
-    ...state,
+    ...rest,
     round: state.round + 1,
-    // With a tie, the loser who threw first starts (assumption A3).
-    starterId: losers(state)[0] as PlayerId,
+    starterId: nextStarter(state),
     limit: MAX_THROWS,
     mexes: 0,
     results: [],

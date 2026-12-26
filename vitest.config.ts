@@ -7,7 +7,7 @@ export default defineConfig({
     include: ['{apps,packages}/*/{src,scripts}/**/*.test.ts', 'scripts/**/*.test.ts'],
     coverage: {
       // The pure modules (see TECHNICAL.md).
-      include: ['apps/web/src/lib/{scoring,throws,game}/**/*.ts'],
+      include: ['apps/web/src/lib/{scoring,throws,game,table}/**/*.ts'],
       thresholds: { branches: 95 },
     },
   },
