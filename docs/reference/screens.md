@@ -2,12 +2,13 @@
 
 All addresses start with `https://mex.tjalle.nl`, or with the address of [your own server](../guides/self-host).
 
-| Address     | What it is                                                   |
-| ----------- | ------------------------------------------------------------ |
-| `/`         | The app                                                      |
-| `/?debug=1` | The app with the [debug view](#debug-view)                   |
-| `/#/test`   | [Acceptance test](../guides/acceptance-test) with 100 throws |
-| `/#/bench`  | [Speed test](#speed-test)                                    |
+| Address       | What it is                                                                 |
+| ------------- | -------------------------------------------------------------------------- |
+| `/`           | The app                                                                    |
+| `/?debug=1`   | The app with the [debug view](#debug-view)                                 |
+| `/#/test`     | [Acceptance test](../guides/acceptance-test) with 100 throws               |
+| `/#/bench`    | [Speed test](#speed-test)                                                  |
+| `/#/remote/…` | A [remote](../start/remote-control). The rest of the address is the secret |
 
 ## Start screen
 
@@ -17,17 +18,21 @@ All addresses start with `https://mex.tjalle.nl`, or with the address of [your o
 | **Play a game**       | [Game with players](../start/play-a-game)                                    |
 | **Continue the game** | Goes on with the saved game. Only there if you have one                      |
 | **Voice**             | Chooses the [sound pack](./sound-packs). Only there with two or more         |
+| **Connect a remote**  | Shows the QR code for [another phone](../start/remote-control)               |
 | Version               | The version, and whether the app [works without internet](../guides/offline) |
 
 ## Play screen
 
-| Part               | What it does                                                        |
-| ------------------ | ------------------------------------------------------------------- |
-| **Sound on**       | Mutes the calls. The app remembers it                               |
-| The score          | Tap it to [correct it](../how-it-works#correcting-a-score)          |
-| The yellow square  | The [throwing area](../how-it-works#reading-the-dice)               |
-| **Lens**, **Zoom** | Only there if your phone supports it. The app remembers your choice |
-| Six dice           | Tap two to fill in a throw by hand                                  |
+| Part                 | What it does                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| **Sound on**         | Mutes the calls. The app remembers it                                                  |
+| **Connect a remote** | Shows the QR code, or how many phones are connected. Yellow while one shows the camera |
+| **Play a game**      | Starts a game. Only there while you play without one                                   |
+| **Change players**   | [Joining and leaving](./rules#joining-and-leaving). Only there after a round           |
+| The score            | Tap it to [correct it](../how-it-works#correcting-a-score)                             |
+| The yellow square    | The [throwing area](../how-it-works#reading-the-dice)                                  |
+| **Lens**, **Zoom**   | Only there if your phone supports it. The app remembers your choice                    |
+| Six dice             | Tap two to fill in a throw by hand                                                     |
 
 ## Debug view
 

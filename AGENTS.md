@@ -4,9 +4,11 @@ You are building **mex-caller**: a web app that watches two dice through a phone
 
 ## Read first, every session
 
-1. `PLAN.md`: what to build and what is done. Start with its **Status** block.
-2. `TECHNICAL.md`: how to build it.
-3. `RULES.md`: the game rules.
+They are in `.plan/`, which is not in git, so only the owner's computer has them.
+
+1. `.plan/PLAN.md`: what to build and what is done. Start with its **Status** block.
+2. `.plan/TECHNICAL.md`: how to build it.
+3. `.plan/RULES.md`: the game rules.
 
 If they conflict: `RULES.md` wins on game rules, `PLAN.md` on scope, `TECHNICAL.md` on implementation. Report the conflict.
 
@@ -16,10 +18,18 @@ If they conflict: `RULES.md` wins on game rules, `PLAN.md` on scope, `TECHNICAL.
 2. **Never bypass the confirmation prompt** in `training/train.py`, by piping input, faking a terminal, editing the check or calling the training library directly.
 3. **Stop at every 🛑 gate** and wait for the owner. Do not begin work beyond it.
 4. **Never tick a 👤 box yourself** unless the owner has said in chat that the step is done. Note the date and what they reported.
-5. **No camera image leaves the device.** No analytics, no remote logging, no third-party requests at runtime.
+5. **No camera image goes through a server.** It may only go directly to a phone that the user paired, while that phone shows the camera. Never add a relay (`turn:`). No analytics, no remote logging, no third-party requests at runtime.
 6. **No experimental browser flags.** The app must work in stock Firefox on Android, on the CPU.
 7. **No secrets in the repo**, including dataset API keys.
 8. Don't add features that are not in `PLAN.md`. Put ideas under its **Backlog** heading.
+
+## Structure
+
+| Folder              | What it holds                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`          | The app                                                                                                                                               |
+| `apps/server`       | Passes encrypted messages between phones at `/signal`. Stores nothing                                                                                 |
+| `packages/protocol` | Every message between phones and server, as Zod schemas. Change messages only here, and raise `PROTOCOL_VERSION` when old and new can't work together |
 
 ## Tracking progress
 

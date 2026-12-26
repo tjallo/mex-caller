@@ -70,3 +70,7 @@ The lowest score drinks. Every mex in the round doubles the sips:
 | Sips  | 1   | 2   | 4   | 8   | 16  |
 
 If several players tie for the lowest score, each of them drinks the full number. The loser starts the next round. After a tie, that is the loser who threw first.
+
+## Joining and leaving
+
+Players can join, leave or change seats after a round has ended. If the loser leaves, the next player at the table starts. If the Knight leaves, there is no Knight.

@@ -1,0 +1,41 @@
+# The remote control for your own server. See docs/guides/self-host.md.
+# The app itself is a folder with static files, which your web server serves.
+name: mex-caller
+
+services:
+  signal:
+    image: ghcr.io/tjallo/mex-caller-server:latest
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    restart: unless-stopped
+    environment:
+      STUN_URLS: stun:stun.example.com:3478
+    # Only for the web server on this machine.
+    ports: ['127.0.0.1:8787:8787']
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+  stun:
+    image: coturn/coturn:4.19.2
+    restart: unless-stopped
+    # Docker's port forwarding could replace the address of the phone, which is the whole answer.
+    network_mode: host
+    entrypoint: [turnserver]
+    # Never remove --stun-only: without it, this server passes on traffic for strangers.
+    command:
+      [
+        -n,
+        --stun-only,
+        --listening-port=3478,
+        --no-tcp,
+        --no-tls,
+        --log-file=stdout,
+        --pidfile=/tmp/turnserver.pid,
+      ]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']

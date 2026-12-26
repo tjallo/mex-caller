@@ -4,6 +4,20 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- Remote control: scan a QR code with another phone to see and control everything from there. Up to four phones, with or without a game.
+- A remote can show the picture of the camera, to aim a phone that stands out of reach. The picture only goes directly from phone to phone.
+- Players can join, leave and change seats between rounds.
+- "Play a game" is also on the play screen.
+- For your own server: a small service that brings the phones together, and an example `compose.yml`. The app still works without it.
+
+### Changed
+
+- The code is now a monorepo. The app is in `apps/web`.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

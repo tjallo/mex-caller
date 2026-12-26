@@ -8,6 +8,8 @@ At the end of this page, the app works in flight mode.
 
 Try it: switch on flight mode, open the app and tap **Start**.
 
+Connecting a [remote](../start/remote-control) does need internet. Once the phones are connected directly, they stay connected without it.
+
 ## Updates
 
 The app looks for a new version when you open it with internet. It downloads in the background and [starts the next time](../how-it-works#playing-without-internet) you open the app. The version number is on the start screen.

@@ -102,13 +102,16 @@
       {#if view.editor === 'you'}
         <Players
           title="Change the players"
+          hint="In the order in which you sit. The loser of the last round still starts."
           players={view.game.players}
           action="Save"
           onready={(players) => oncommand({ type: 'savePlayers', players })}
           oncancel={() => oncommand({ type: 'cancelEdit' })}
         />
       {:else if view.editor === 'other'}
-        <p>Someone is changing the players on another phone. Throws don't count until then.</p>
+        <p>
+          Someone is changing the players on another phone. Until that is done, throws don't count.
+        </p>
         <button class="other" onclick={() => oncommand({ type: 'cancelEdit' })}>
           Stop that and go on
         </button>
@@ -171,7 +174,13 @@
   }
 
   .panel {
+    display: grid;
     grid-area: panel;
+    gap: 0.75rem;
+  }
+
+  .panel p {
+    margin: 0;
   }
 
   .game .display {

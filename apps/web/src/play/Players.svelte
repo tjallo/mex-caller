@@ -4,6 +4,7 @@
 
   interface Props {
     title: string;
+    hint?: string;
     /** The list to start with. */
     players: readonly Player[];
     /** What the button says when there are enough players. */
@@ -11,7 +12,14 @@
     onready: (players: Player[]) => void;
     oncancel: () => void;
   }
-  const { title, players: initial, action, onready, oncancel }: Props = $props();
+  const {
+    title,
+    hint = 'In the order in which you sit. The first one starts.',
+    players: initial,
+    action,
+    onready,
+    oncancel,
+  }: Props = $props();
 
   // Later changes from outside would undo what the user is typing.
   // svelte-ignore state_referenced_locally
@@ -34,7 +42,7 @@
 </script>
 
 <h2>{title}</h2>
-<p>In the order in which you sit. The first one starts.</p>
+<p>{hint}</p>
 
 <ol>
   {#each players as player, index (player.id)}
