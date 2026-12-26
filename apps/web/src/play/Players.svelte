@@ -1,22 +1,30 @@
 <script lang="ts">
   import type { Player } from '../lib/game/engine';
-  import { loadNames } from '../lib/game/storage';
+  import { MAX_NAME, MAX_PLAYERS } from '@mex-caller/protocol';
 
   interface Props {
+    title: string;
+    /** The list to start with. */
+    players: readonly Player[];
+    /** What the button says when there are enough players. */
+    action: string;
     onready: (players: Player[]) => void;
     oncancel: () => void;
   }
-  const { onready, oncancel }: Props = $props();
+  const { title, players: initial, action, onready, oncancel }: Props = $props();
 
-  let nextId = 0;
-  const make = (name: string): Player => ({ id: String((nextId += 1)), name });
-  let players = $state(loadNames().map(make));
+  // Later changes from outside would undo what the user is typing.
+  // svelte-ignore state_referenced_locally
+  let players = $state(initial.map((player) => ({ ...player })));
   let name = $state('');
+
+  /** Never the id of somebody who left, so nobody inherits a score. */
+  const newId = () => Math.random().toString(36).slice(2, 12);
 
   function add(event: SubmitEvent) {
     event.preventDefault();
     if (!name.trim()) return;
-    players.push(make(name.trim()));
+    players.push({ id: newId(), name: name.trim() });
     name = '';
   }
   function move(index: number, by: -1 | 1) {
@@ -25,7 +33,7 @@
   }
 </script>
 
-<h1>Who is playing?</h1>
+<h2>{title}</h2>
 <p>In the order in which you sit. The first one starts.</p>
 
 <ol>
@@ -52,17 +60,23 @@
 </ol>
 
 <form onsubmit={add}>
-  <input bind:value={name} aria-label="Name" placeholder="Name" maxlength="20" autocomplete="off" />
-  <button disabled={!name.trim()}>Add</button>
+  <input
+    bind:value={name}
+    aria-label="Name"
+    placeholder="Name"
+    maxlength={MAX_NAME}
+    autocomplete="off"
+  />
+  <button disabled={!name.trim() || players.length >= MAX_PLAYERS}>Add</button>
 </form>
 
 <button class="go" disabled={players.length < 2} onclick={() => onready($state.snapshot(players))}>
-  {players.length < 2 ? 'Add at least two players' : "Let's play"}
+  {players.length < 2 ? 'Add at least two players' : action}
 </button>
 <button onclick={oncancel}>Back</button>
 
 <style>
-  h1,
+  h2,
   p {
     margin: 0;
   }

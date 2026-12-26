@@ -1,7 +1,8 @@
+import type { Command } from '@mex-caller/protocol';
 import { describe, expect, it } from 'vitest';
 import { losers } from '../game/engine.ts';
 import type { ThrowEvent } from '../throws/throwDetector.ts';
-import { MAIN, read, release, tableOf, tap, viewOf, type Command, type Table } from './table.ts';
+import { MAIN, read, release, tableOf, tap, viewOf, type Table } from './table.ts';
 
 const players = ['Anna', 'Bob', 'Cas'].map((name) => ({ id: name[0] as string, name }));
 const settled = (a: number, b: number): ThrowEvent =>

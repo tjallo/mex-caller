@@ -1,10 +1,10 @@
 /** The main phone and its remotes together, with a server and direct connections made of memory. */
-import type { ServerMessage } from '@mex-caller/protocol';
+import type { Request, RtcPart, ServerMessage } from '@mex-caller/protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { RemoteClient, type RemoteState } from './client.ts';
-import type { Direct, DirectEvents, RtcPart } from './direct.ts';
+import type { Direct, DirectEvents } from './direct.ts';
 import { RemoteMain, type MainState } from './main.ts';
-import type { RemoteView, Request } from './messages.ts';
+import { MAIN, tableOf, viewOf } from '../table/table.ts';
 import { keysOf, newSecret, type Keys } from './secure.ts';
 import type { SignalEvents } from './signal.ts';
 
@@ -141,17 +141,16 @@ afterEach(() => {
 
 /** Encryption runs on another thread. This counts what is still running. */
 let running = 0;
-for (const name of ['encrypt', 'decrypt'] as const) {
-  const original = crypto.subtle[name].bind(crypto.subtle);
-  crypto.subtle[name] = async (...args: Parameters<typeof original>) => {
-    running += 1;
-    try {
-      return await original(...args);
-    } finally {
-      running -= 1;
-    }
-  };
-}
+const count = async (work: Promise<ArrayBuffer>) => {
+  running += 1;
+  return work.finally(() => (running -= 1));
+};
+const { subtle } = crypto;
+const encrypt = subtle.encrypt.bind(subtle);
+const decrypt = subtle.decrypt.bind(subtle);
+subtle.encrypt = (...args) => count(encrypt(...args));
+subtle.decrypt = (...args) => count(decrypt(...args));
+
 /** Lets encryption and messages finish, without letting the timers run. */
 const settle = async () => {
   for (let quiet = 0; quiet < 10; quiet += 1) {
@@ -172,13 +171,12 @@ function startMain() {
     keys,
     connect: hub.connectMain,
     connectDirectly: (_, events) => new Wire(true, events),
-    view: () =>
-      ({
-        started: true,
-        muted: false,
-        names: [],
-        table: { rev: box.rev },
-      }) as unknown as RemoteView,
+    view: () => ({
+      started: true,
+      muted: false,
+      names: [],
+      table: { ...viewOf(tableOf(null), MAIN), rev: box.rev },
+    }),
     onrequest: (remote, rev, request) => {
       asked.push({ remote, rev, request });
       if (rev !== box.rev) return false;

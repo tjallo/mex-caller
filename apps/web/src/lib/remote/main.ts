@@ -1,8 +1,16 @@
 /** The main phone's side: keeps the remotes up to date, and handles what they ask. */
-import { MAX_REMOTES, PROTOCOL_VERSION, type ServerMessage } from '@mex-caller/protocol';
+import {
+  MAX_REMOTES,
+  parse,
+  PROTOCOL_VERSION,
+  ToMain,
+  type RemoteView,
+  type Request,
+  type ServerMessage,
+  type ToRemote,
+} from '@mex-caller/protocol';
 import type { Direct, DirectEvents } from './direct.ts';
 import { HELLO, NUMBERED, openHello, sealAnswer } from './hello.ts';
-import { parseToMain, type RemoteView, type Request, type ToRemote } from './messages.ts';
 import { Channel, newNonce, type Keys } from './secure.ts';
 import type { Signal, SignalEvents } from './signal.ts';
 
@@ -221,7 +229,7 @@ export class RemoteMain {
   }
 
   private onValue(link: Link, value: unknown) {
-    const message = parseToMain(value);
+    const message = parse(ToMain, value);
     if (message?.type === 'rtc') {
       if (message.attempt === link.attempt) link.direct?.handle(message);
     } else if (message) {

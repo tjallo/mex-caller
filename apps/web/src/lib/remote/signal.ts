@@ -1,11 +1,12 @@
 /** The connection to the server at `/signal`. It comes back by itself. */
 import {
   CLOSE,
-  parseServerMessage,
-  SERVICE,
+  parse,
+  parseJson,
+  ServerMessage,
+  ServiceInfo,
   SIGNAL_PATH,
   type Role,
-  type ServerMessage,
 } from '@mex-caller/protocol';
 
 const RETRY_MS = [500, 1000, 2000, 5000, 10_000];
@@ -23,7 +24,7 @@ export async function hasServer(fetchFile: typeof fetch = fetch): Promise<boolea
     return null;
   }
   try {
-    return ((await response.json()) as { service?: unknown }).service === SERVICE;
+    return parse(ServiceInfo, await response.json()) !== null;
   } catch {
     // A site with only static files. A proxy answers with 502 while the server restarts.
     return response.status >= 500 ? null : false;
@@ -73,7 +74,7 @@ export class SignalSocket implements Signal {
     const socket = new WebSocket(this.url);
     this.socket = socket;
     socket.onmessage = (event) => {
-      const message = typeof event.data === 'string' ? parseServerMessage(event.data) : null;
+      const message = typeof event.data === 'string' ? parseJson(ServerMessage, event.data) : null;
       if (this.socket !== socket || !message) return;
       this.tries = 0;
       this.events.onmessage(message);

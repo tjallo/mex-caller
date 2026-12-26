@@ -1,8 +1,9 @@
 /** Which phones belong together. Kept in memory only, for as long as the phones are connected. */
 import {
+  ClientMessage,
   CLOSE,
   MAX_REMOTES,
-  parseClientMessage,
+  parseJson,
   type Role,
   type ServerMessage,
 } from '@mex-caller/protocol';
@@ -56,7 +57,7 @@ export class Rooms {
     return {
       receive: (text) => {
         if (room.main !== phone) return;
-        const message = parseClientMessage(text);
+        const message = parseJson(ClientMessage, text);
         if (!message || message.to === undefined) phone.close(CLOSE.badMessage);
         // The remote may have left just now.
         else room.remotes.get(message.to)?.send({ type: 'data', from: 'main', data: message.data });
@@ -76,7 +77,7 @@ export class Rooms {
     phone.send({ type: 'welcome', stun: this.stun, mainOnline: room.main !== null });
     return {
       receive: (text) => {
-        const message = parseClientMessage(text);
+        const message = parseJson(ClientMessage, text);
         if (!message) phone.close(CLOSE.badMessage);
         else room.main?.send({ type: 'data', from: id, data: message.data });
       },

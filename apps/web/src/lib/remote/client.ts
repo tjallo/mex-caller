@@ -1,14 +1,16 @@
 /** The remote's side: shows what the main phone sends, and asks it to change things. */
-import { PROTOCOL_VERSION, type ServerMessage } from '@mex-caller/protocol';
-import type { Direct, DirectEvents } from './direct.ts';
-import { HELLO, NUMBERED, openAnswer, sealHello } from './hello.ts';
 import {
-  parseToRemote,
+  parse,
+  PROTOCOL_VERSION,
+  ToRemote,
   type RemoteView,
   type Request,
   type RtcMessage,
+  type ServerMessage,
   type ToMain,
-} from './messages.ts';
+} from '@mex-caller/protocol';
+import type { Direct, DirectEvents } from './direct.ts';
+import { HELLO, NUMBERED, openAnswer, sealHello } from './hello.ts';
 import { Channel, newNonce, type Keys } from './secure.ts';
 import type { Signal, SignalEvents } from './signal.ts';
 
@@ -167,7 +169,7 @@ export class RemoteClient {
   }
 
   private onValue(value: unknown) {
-    const message = parseToRemote(value);
+    const message = parse(ToRemote, value);
     if (message?.type === 'rtc') this.onRtc(message);
     else if (message?.type === 'reply') {
       this.waiting.get(message.id)?.finish(message.ok ? 'done' : 'refused');

@@ -2,18 +2,12 @@
  * Everything on the table: the game, and what the score display shows. Taps on any phone and the
  * camera change it only through this module.
  */
+import type { Command, TableView } from '@mex-caller/protocol';
 import { readDice, tappedDice } from '../game/dice.ts';
-import {
-  canChangePlayers,
-  newGame,
-  type Action,
-  type Dice,
-  type GameState,
-  type Player,
-} from '../game/engine.ts';
+import { canChangePlayers, newGame, type Dice } from '../game/engine.ts';
 import { correct, lastDice, play, startOf, undo, type Game } from '../game/history.ts';
 import { afterReading, EMPTY_BOARD, type Board } from '../live/board.ts';
-import { score, type CallKey, type Face } from '../scoring/score.ts';
+import { score, type CallKey } from '../scoring/score.ts';
 import type { ThrowEvent } from '../throws/throwDetector.ts';
 
 /** The phone with the camera, or the id of a remote. */
@@ -31,21 +25,6 @@ export interface Table {
   /** After a reload, the last throw may still lie on the table. It must not count again. */
   isResumed: boolean;
 }
-
-export type TapAction = Exclude<Action, { type: 'throw' | 'players' }>;
-
-export type Command =
-  /** Two dice that were tapped in. They may replace the last throw. */
-  | { type: 'dice'; faces: readonly [Face, Face]; correcting: boolean }
-  | { type: 'action'; action: TapAction }
-  | { type: 'undo' }
-  | { type: 'startGame'; players: readonly Player[] }
-  | { type: 'endGame' }
-  /** Starts changing the players. */
-  | { type: 'edit' }
-  | { type: 'savePlayers'; players: readonly Player[] }
-  /** Any phone may do this, so a forgotten phone can't block the game. */
-  | { type: 'cancelEdit' };
 
 export interface Outcome {
   table: Table;
@@ -152,15 +131,6 @@ export const release = (table: Table, phone: PhoneId): Table =>
   table.editor === phone ? change(table, { editor: null }) : table;
 
 /** What a phone needs to show the table. */
-export interface TableView {
-  rev: number;
-  game: GameState | null;
-  canUndo: boolean;
-  board: Board;
-  /** Who changes the players. */
-  editor: 'you' | 'other' | null;
-}
-
 export const viewOf = (table: Table, phone: PhoneId): TableView => ({
   rev: table.rev,
   game: table.game?.state ?? null,

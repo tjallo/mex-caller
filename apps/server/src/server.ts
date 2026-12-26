@@ -3,11 +3,12 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import {
   CLOSE,
-  isRoom,
   MAX_MESSAGE,
+  parse,
   PROTOCOL_VERSION,
   SERVICE,
   SIGNAL_PATH,
+  SignalQuery,
 } from '@mex-caller/protocol';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { Budget } from './budget.ts';
@@ -67,13 +68,10 @@ export function createSignalServer(options: Options): Server {
   server.on('upgrade', (request, socket, head) => {
     socket.on('error', () => socket.destroy());
     const url = new URL(request.url ?? '/', 'http://server');
-    const room = url.searchParams.get('room');
-    const role = url.searchParams.get('role');
+    const query = parse(SignalQuery, Object.fromEntries(url.searchParams));
     if (url.pathname !== `/${SIGNAL_PATH}`) return refuse(socket, '404 Not Found');
     if (!isSameSite(request)) return refuse(socket, '403 Forbidden');
-    if (!isRoom(room) || (role !== 'main' && role !== 'remote')) {
-      return refuse(socket, '400 Bad Request');
-    }
+    if (!query) return refuse(socket, '400 Bad Request');
     const address = addressOf(request);
     const count = perAddress.get(address) ?? 0;
     if (phones.clients.size >= maxPhones || count >= maxPhonesPerAddress) {
@@ -86,7 +84,7 @@ export function createSignalServer(options: Options): Server {
       phone.on('pong', () => alive.add(phone));
       phone.on('error', () => phone.terminate());
       const budget = new Budget(200, 30, performance.now());
-      const visit = rooms.enter(room, role, {
+      const visit = rooms.enter(query.room, query.role, {
         send: (message) => {
           if (phone.bufferedAmount > MAX_WAITING) phone.terminate();
           else phone.send(JSON.stringify(message));

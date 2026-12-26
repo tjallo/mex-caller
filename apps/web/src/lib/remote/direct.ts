@@ -1,8 +1,5 @@
 /** A direct connection between two phones, with WebRTC. The main phone always starts it. */
-export interface RtcPart {
-  description?: RTCSessionDescriptionInit;
-  candidate?: RTCIceCandidateInit;
-}
+import type { RtcPart } from '@mex-caller/protocol';
 
 export interface DirectEvents {
   /** Passes a part of the handshake to the other phone. */
@@ -62,7 +59,10 @@ export class DirectLink implements Direct {
       else this.changed();
     };
     connection.onicecandidate = ({ candidate }) => {
-      if (candidate) events.onpart({ candidate: candidate.toJSON() });
+      if (!candidate) return;
+      const { sdpMid, sdpMLineIndex, usernameFragment } = candidate;
+      const part = { candidate: candidate.candidate, sdpMid, sdpMLineIndex, usernameFragment };
+      events.onpart({ candidate: part });
     };
     connection.ontrack = ({ track }) => events.onstream?.(new MediaStream([track]));
     if (role === 'main') connection.onnegotiationneeded = () => void this.describe();
@@ -86,8 +86,9 @@ export class DirectLink implements Direct {
   private async describe() {
     try {
       await this.connection.setLocalDescription();
-      const description = this.connection.localDescription;
-      if (description && !this.isClosed) this.events.onpart({ description: description.toJSON() });
+      const { type, sdp } = this.connection.localDescription ?? {};
+      if (this.isClosed || !sdp || (type !== 'offer' && type !== 'answer')) return;
+      this.events.onpart({ description: { type, sdp } });
     } catch {
       this.fail();
     }
