@@ -13,3 +13,4 @@ playwright-report/
 __pycache__/
 /docs/.vitepress/dist/
 /docs/.vitepress/cache/
+GLOSSARY.md
