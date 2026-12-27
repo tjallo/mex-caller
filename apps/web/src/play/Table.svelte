@@ -3,12 +3,14 @@
   import type { Command, TableView } from '@mex-caller/protocol';
   import { canBeStuck, canChangePlayers, canStop, currentPlayer } from '../lib/game/engine';
   import type { GameState, Player } from '../lib/game/engine';
+  import { overviewOf } from '../lib/game/overview';
   import { keepsScore } from '../lib/game/scoreboard';
   import type { Face } from '../lib/scoring/score';
   import Icon from '../ui/Icon.svelte';
   import Sheet from '../ui/Sheet.svelte';
   import BigDisplay from './BigDisplay.svelte';
   import DicePad from './DicePad.svelte';
+  import OverviewPanel from './OverviewPanel.svelte';
   import Players from './Players.svelte';
   import Standings from './Standings.svelte';
   import TurnStrip from './TurnStrip.svelte';
@@ -106,6 +108,8 @@
   }
 
   let menu = $state<'open' | 'ending' | null>(null);
+  const soFar = $derived(game && overviewOf(game));
+  let isLookingBack = $state(false);
   /** Closes the menu, and does what was chosen. */
   function choose(command: Command) {
     menu = null;
@@ -275,6 +279,15 @@
     {#if !canChangePlayers(game)}
       <p>You can change the players when the round is over.</p>
     {/if}
+    <button
+      disabled={!soFar}
+      onclick={() => {
+        menu = null;
+        isLookingBack = true;
+      }}
+    >
+      Who drank what?
+    </button>
     {#if menu === 'ending'}
       <div class="row">
         <button class="danger" onclick={() => choose({ type: 'endGame' })}>
@@ -298,6 +311,18 @@
       action="Save"
       onready={(players) => oncommand({ type: 'savePlayers', players })}
       oncancel={() => oncommand({ type: 'cancelEdit' })}
+    />
+  </Sheet>
+{:else if soFar && isLookingBack && !isAway}
+  <Sheet label="Overview" full onclose={() => (isLookingBack = false)}>
+    <OverviewPanel overview={soFar} onclose={() => (isLookingBack = false)} />
+  </Sheet>
+{:else if view.overview && !isAway}
+  <Sheet label="Overview" full onclose={() => oncommand({ type: 'closeOverview' })}>
+    <OverviewPanel
+      overview={view.overview}
+      onrematch={(players) => oncommand({ type: 'startGame', players: [...players] })}
+      onclose={() => oncommand({ type: 'closeOverview' })}
     />
   </Sheet>
 {:else if !game && isSettingUp}

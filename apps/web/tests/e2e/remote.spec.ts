@@ -105,6 +105,13 @@ test('a remote starts a game, throws, changes the players and sees the camera', 
   await tap(main, 'Continue the game', 'Ready');
   await expect(gameOf(remote)).toContainText('Anna, throw 1 of 3');
 
+  // Both phones show the overview, and a rematch from the remote closes it on both.
+  await tap(remote, 'Menu', 'End the game', 'Yes, end the game');
+  await expect(main.getByRole('dialog', { name: 'Overview' })).toContainText('Bob');
+  await tap(remote, 'Rematch');
+  await expect(main.getByRole('dialog', { name: 'Overview' })).toBeHidden();
+  await expect(gameOf(main)).toContainText('Anna, throw 1 of 3');
+
   await main.getByRole('button', { name: '1 connected' }).click();
   await tap(main, 'Disconnect all');
   await expect(remote.getByText('The main phone is not there')).toBeVisible();

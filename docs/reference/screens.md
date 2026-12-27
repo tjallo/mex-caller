@@ -7,6 +7,7 @@ All addresses start with `https://mex.tjalle.nl`, or with the address of [your o
 | `/`           | The app                                                                    |
 | `/?debug=1`   | The app with the [debug view](#debug-view)                                 |
 | `/#/test`     | [Acceptance test](../guides/acceptance-test) with 100 throws               |
+| `/#/licences` | Who made the parts of the app, and their licences                          |
 | `/#/bench`    | [Speed test](#speed-test)                                                  |
 | `/#/remote/…` | A [remote](../start/remote-control). The rest of the address is the secret |
 
@@ -20,6 +21,7 @@ All addresses start with `https://mex.tjalle.nl`, or with the address of [your o
 | **Voice**             | Chooses the [sound pack](./sound-packs). Only there with two or more                    |
 | **Connect a remote**  | Shows the QR code for [another phone](../start/remote-control)                          |
 | Version               | The version, and whether the app [works without internet](../guides/offline)            |
+| **Licences**          | The licence of the app and of everything in it that others made                         |
 
 ## Aim the camera
 
@@ -36,20 +38,33 @@ Only on the main phone, after every start. Throws already count.
 
 A phone shows everything below each other. A tablet or laptop has the score on the left, and the players and buttons on the right.
 
-| Part               | What it does                                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------- |
-| The score          | Tap it to [correct it](../how-it-works#correcting-a-score)                                                |
-| A large name       | The next player, who has not thrown yet. After a round: who drinks                                        |
-| Red banner         | Who drinks for this throw                                                                                 |
-| Yellow strip       | Whose turn it is, which throw, and what to do                                                             |
-| The players        | In the order in which they throw this round. The shield is the Knight                                     |
-| The camera picture | Tap it to aim again                                                                                       |
-| **Enter dice**     | Tap two dice, as a new throw or to correct the last one. Without a camera, the dice are always there      |
-| Phone at the top   | Shows the QR code. Yellow with a number when remotes are connected. It says so while one shows the camera |
-| Camera at the top  | Only on a remote: shows or hides the camera of the main phone                                             |
-| Loudspeaker        | Mutes the calls. The app remembers it                                                                     |
-| Menu               | [**Change players**](./rules#joining-and-leaving) after a round, and **End the game**                     |
-| **Play a game**    | Starts a game. Only there while you play without one                                                      |
+| Part               | What it does                                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| The score          | Tap it to [correct it](../how-it-works#correcting-a-score)                                                                   |
+| A large name       | The next player, who has not thrown yet. After a round: who drinks                                                           |
+| Red banner         | Who drinks for this throw                                                                                                    |
+| Yellow strip       | Whose turn it is, which throw, and what to do                                                                                |
+| The players        | In the order in which they throw this round. The shield is the Knight                                                        |
+| The camera picture | Tap it to aim again                                                                                                          |
+| **Enter dice**     | Tap two dice, as a new throw or to correct the last one. Without a camera, the dice are always there                         |
+| Phone at the top   | Shows the QR code. Yellow with a number when remotes are connected. It says so while one shows the camera                    |
+| Camera at the top  | Only on a remote: shows or hides the camera of the main phone                                                                |
+| Loudspeaker        | Mutes the calls. The app remembers it                                                                                        |
+| Menu               | [**Change players**](./rules#joining-and-leaving) after a round, [**Who drank what?**](#who-drank-what) and **End the game** |
+| **Play a game**    | Starts a game. Only there while you play without one                                                                         |
+
+## Who drank what?
+
+After **End the game** on every phone, and from the menu during a game.
+
+| Part                   | Meaning                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| The players            | Their sips in this game, also of those who left. Most sips first |
+| Most mexes             | Who threw mex most often                                         |
+| Longest Knight         | Who was the Knight during the most turns, of anybody             |
+| Worst round            | The round that cost its loser the most sips                      |
+| **Rematch**            | The same players, from zero. Only after the game                 |
+| **Share as a picture** | Makes a picture of this overview on your phone                   |
 
 ## Debug view
 

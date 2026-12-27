@@ -1,5 +1,6 @@
 /** The rules of Mexxen (RULES.md) as a pure reducer. Sips and other news of a step are in `events`. */
 import { score, type Face, type Score } from '../scoring/score.ts';
+import { count, newTally, withPlayers, type Tally } from './tally.ts';
 
 export type PlayerId = string;
 
@@ -63,6 +64,8 @@ export interface GameState {
   phase: 'throwing' | 'pointing' | 'roundOver';
   /** What the last action caused. */
   events: readonly GameEvent[];
+  /** Totals of the whole game. A game that was saved by an older version has none. */
+  tally?: Tally;
 }
 
 const MAX_THROWS = 3;
@@ -82,6 +85,7 @@ export function newGame(players: readonly Player[]): GameState {
     turn: NEW_TURN,
     phase: 'throwing',
     events: [],
+    tally: newTally(players),
   };
 }
 
@@ -126,6 +130,15 @@ const nextStarter = (state: GameState): PlayerId =>
 
 /** Handles one action. Returns the same state when the action is not possible now. */
 export function reduce(state: GameState, action: Action): GameState {
+  const next = step(state, action);
+  if (next === state || !state.tally) return next;
+  // The events that are left after changing the players were counted before.
+  const isCounted = action.type === 'players';
+  const tally = isCounted ? withPlayers(state.tally, next.players) : count(state.tally, next);
+  return { ...next, tally };
+}
+
+function step(state: GameState, action: Action): GameState {
   switch (action.type) {
     case 'throw':
       // Players throw on without tapping "Next round" first.

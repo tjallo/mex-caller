@@ -8,10 +8,13 @@ if (!target) throw new Error('Missing #app element');
 for (const font of document.fonts) void font.load().catch(() => {});
 
 // Hash routes work on any static server, under any path.
-const route = () => /^#\/(bench|test|remote\/[\w-]+)(?=\?|$)/.exec(location.hash)?.[1] ?? 'play';
+const route = () =>
+  /^#\/(bench|test|licences|remote\/[\w-]+)(?=\?|$)/.exec(location.hash)?.[1] ?? 'play';
 const opened = route();
 if (opened === 'bench') {
   mount((await import('./bench/Bench.svelte')).default, { target });
+} else if (opened === 'licences') {
+  mount((await import('./licences/Licences.svelte')).default, { target });
 } else if (opened.startsWith('remote/')) {
   // Without the dice model and the sounds, so it opens quickly and saves nothing on the phone.
   const Remote = (await import('./remote/Remote.svelte')).default;
