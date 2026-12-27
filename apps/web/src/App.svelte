@@ -23,6 +23,8 @@
   import Play from './play/Play.svelte';
   import Players from './play/Players.svelte';
   import Pairing from './remote/Pairing.svelte';
+  import Cover from './ui/Cover.svelte';
+  import Icon from './ui/Icon.svelte';
 
   import packs from '../static/sounds/packs.json';
 
@@ -130,6 +132,12 @@
   let session = $state.raw<MainSession | null>(null);
   let sessionState = $state.raw<SessionState | null>(null);
   let isPairing = $state(false);
+  const isViewed = $derived(sessionState?.isViewed ?? false);
+  const remotes = $derived(sessionState?.remotes ?? 0);
+  const remoteLabel = $derived.by(() => {
+    if (isViewed) return 'Camera is being viewed';
+    return remotes ? `${remotes} connected` : 'Connect a remote';
+  });
   let stream: MediaStream | null = null;
 
   function openSession(secret: string) {
@@ -220,17 +228,20 @@
 
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
-{#snippet remoteButton()}
+{#snippet remoteButton(isSmall: boolean)}
   {#if !testing}
-    <button class={{ viewed: sessionState?.isViewed }} onclick={pair}>
-      {#if sessionState?.isViewed}
-        👁 Camera is being viewed
-      {:else if sessionState?.remotes}
-        📱 {sessionState.remotes} connected
-      {:else}
-        📱 Connect a remote
-      {/if}
-    </button>
+    {#if isSmall}
+      <button
+        class={['icon', 'remote', { connected: remotes }]}
+        aria-label={remoteLabel}
+        onclick={pair}
+      >
+        <Icon name={isViewed ? 'camera' : 'remote'} />
+        {#if isViewed}{remoteLabel}{:else if remotes}<small>{remotes}</small>{/if}
+      </button>
+    {:else}
+      <button onclick={pair}>{remoteLabel}</button>
+    {/if}
   {/if}
 {/snippet}
 
@@ -243,47 +254,21 @@
   />
 {/if}
 
-<main>
-  {#if !player && isSettingUp}
-    <Players
-      title="Who is playing?"
-      players={names.map((name, index) => ({ id: `last-${index}`, name }))}
-      action="Let's play"
-      onready={startGame}
-      oncancel={() => (isSettingUp = false)}
-    />
-  {:else if !player}
-    <h1>{APP_NAME}</h1>
-    <p>{TAGLINE}</p>
-    <button class="start" onclick={start} disabled={starting}>
-      {starting ? 'Loading…' : 'Start'}
-    </button>
-    {#if !testing}
-      <small class="mode">Only calls the scores: no players, no turns</small>
-      {#if savedGame}
-        <button class="other" onclick={continueGame} disabled={starting}>Continue the game</button>
-      {/if}
-      <button class="other" onclick={() => (isSettingUp = true)} disabled={starting}>
-        {savedGame ? 'New game' : 'Play a game'}
-      </button>
-      <small class="mode">With players, turns and sips</small>
-      <div class="remote">{@render remoteButton()}</div>
-    {/if}
-    {#if error}<p role="alert">{error}</p>{/if}
-    {#if packs.length > 1}
-      <label>
-        Voice
-        <select value={voice} onchange={(event) => chooseVoice(event.currentTarget.value)}>
-          {#each packs as pack (pack.id)}<option value={pack.id}>{pack.name}</option>{/each}
-        </select>
-      </label>
-    {/if}
-    {#if testing}<p>Acceptance test: 100 throws</p>{/if}
-    <small>
-      Version {APP_VERSION}{#if offline === 'ready'}, works without internet{:else if offline === 'saving'},
-        saving for use without internet…{/if}
-    </small>
-  {:else}
+{#snippet choice(name: string, about: string, onclick: () => void, isFirst: boolean)}
+  <button
+    class={['choice', { first: isFirst }]}
+    aria-label={name}
+    aria-describedby="about-{name.replaceAll(' ', '-')}"
+    disabled={starting}
+    {onclick}
+  >
+    <b>{name}</b>
+    <span id="about-{name.replaceAll(' ', '-')}">{starting && isFirst ? 'Loading…' : about}</span>
+  </button>
+{/snippet}
+
+{#if player}
+  <main class={{ testing }}>
     <Play
       {context}
       {detector}
@@ -302,73 +287,119 @@
       {onread}
       {onstream}
       onlyCalls={testing}
-      top={remoteButton}
+      remote={remoteButton}
       oncall={(called, delayMs) => test?.add(called, delayMs)}
     />
     {#if testing}<AcceptanceTest bind:this={test} device={() => detector.description} />{/if}
-  {/if}
-</main>
+  </main>
+{:else if isSettingUp}
+  <main>
+    <Players
+      title="Who is playing?"
+      players={names.map((name, index) => ({ id: `last-${index}`, name }))}
+      action="Let's play"
+      onready={startGame}
+      oncancel={() => (isSettingUp = false)}
+    />
+  </main>
+{:else}
+  <Cover>
+    <h1>{APP_NAME}</h1>
+    <p>{testing ? 'Acceptance test: 100 throws' : TAGLINE}</p>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    {#if savedGame && !testing}
+      {@render choice('Continue the game', 'Where you stopped', continueGame, true)}
+    {/if}
+    {@render choice('Just call scores', 'No players, no turns', start, testing || !savedGame)}
+    {#if !testing}
+      {@render choice(
+        savedGame ? 'New game' : 'Play a game',
+        'With players, turns and sips',
+        () => (isSettingUp = true),
+        false,
+      )}
+    {/if}
+    {#if packs.length > 1}
+      <label>
+        Voice
+        <select value={voice} onchange={(event) => chooseVoice(event.currentTarget.value)}>
+          {#each packs as pack (pack.id)}<option value={pack.id}>{pack.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    <footer>
+      {@render remoteButton(false)}
+      <small>
+        Version {APP_VERSION}{#if offline === 'ready'}, works without internet{:else if offline === 'saving'},
+          saving for use without internet…{/if}
+      </small>
+    </footer>
+  </Cover>
+{/if}
 
 <style>
-  main {
+  .choice {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1.125rem;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .choice b {
+    font: 700 1.875rem/1 var(--display);
+  }
+
+  .first {
+    background: var(--yellow);
+    color: var(--dark);
+  }
+
+  label {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    box-sizing: border-box;
-    min-height: 100dvh;
-    max-width: 30rem;
-    margin: 0 auto;
-    padding: 1rem;
-    text-align: center;
-  }
-
-  @media (orientation: landscape) and (max-height: 40rem) {
-    main {
-      max-width: none;
-    }
-  }
-
-  .start {
-    padding: 1rem 3rem;
-    font-size: 2rem;
-  }
-
-  .mode {
-    margin-top: -0.5rem;
+    gap: 0.75rem;
   }
 
   select {
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    border: 0;
-    border-radius: 0.75rem;
-    background: #f4f1ea;
-    color: #10151c;
-    font: inherit;
+    flex: 1;
   }
 
-  .other {
-    min-height: 3rem;
-    padding: 0 1.5rem;
-    background: #232c38;
-    color: inherit;
-    font-size: 1.25rem;
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
 
-  .remote button {
-    min-height: 3rem;
-    padding: 0 1.5rem;
-    background: #232c38;
-    color: inherit;
+  footer small {
+    color: var(--dim);
+    text-align: right;
   }
 
-  .viewed {
-    background: #f4c542;
+  .error {
+    color: var(--yellow);
   }
 
-  small {
-    opacity: 0.7;
+  .remote {
+    display: flex;
+    justify-content: center;
+    gap: 0.375rem;
+  }
+
+  .remote.connected {
+    color: var(--yellow);
+  }
+
+  .remote small {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+    min-width: 1.125rem;
+    border-radius: 0.5625rem;
+    background: var(--ink);
+    color: var(--dark);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
   }
 </style>

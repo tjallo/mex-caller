@@ -1,10 +1,9 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { BOTH, calls, open, show } from './table';
+import { BOTH, calls, enterDice as dice, open, show, startCalling } from './table';
 
 const tap = async (page: Page, ...names: string[]) => {
   for (const name of names) await page.getByRole('button', { name, exact: true }).click();
 };
-const dice = (page: Page, faces: string) => tap(page, ...[...faces].map((face) => `Die ${face}`));
 const gameOf = (page: Page) => page.getByRole('region', { name: 'Game' });
 
 /** Opens the pairing screen, and returns the address in the QR code. */
@@ -40,10 +39,11 @@ test('a remote starts a game, throws, changes the players and sees the camera', 
   await open(main);
   const address = await pair(main);
   const remote = await openRemote(browser, address);
-  remote.on('request', (request) => requests.push(request.url()));
   // Between two Firefox windows this takes three seconds.
   await expect(remote.getByText('Connected directly')).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('button', { name: '1 connected' })).toBeVisible();
+  await remote.evaluate(() => document.fonts.ready.then(() => undefined));
+  remote.on('request', (request) => requests.push(request.url()));
 
   // Without a game: the main phone shouts what the remote taps.
   await dice(remote, '54');
@@ -66,9 +66,9 @@ test('a remote starts a game, throws, changes the players and sees the camera', 
   await expect(gameOf(main)).toContainText('Bob loses and drinks 2 sips');
 
   // While the remote changes the players, nothing else is possible.
-  await tap(remote, 'Change players');
+  await tap(remote, 'Menu', 'Change players');
   await expect(main.getByText('Someone is changing the players')).toBeVisible();
-  await expect(main.getByRole('button', { name: 'Die 1' })).toBeDisabled();
+  await expect(main.getByRole('button', { name: 'Enter dice' })).toBeDisabled();
   const before = await calls(main);
   await show(main, { one: null, two: false });
   await main.waitForTimeout(700);
@@ -91,14 +91,18 @@ test('a remote starts a game, throws, changes the players and sees the camera', 
   await expect(remote.locator('video')).toBeHidden();
   await expect(main.getByRole('button', { name: '1 connected' })).toBeVisible();
 
-  await tap(remote, '🔊 Sound on');
-  await expect(main.getByRole('button', { name: 'Muted' })).toBeVisible();
+  await tap(remote, 'Mute');
+  await expect(main.getByRole('button', { name: 'Mute', pressed: true })).toBeVisible();
   expect(requests).toEqual([]);
 
-  // After a reload of the main phone, the remote comes back by itself.
-  await main.reload();
-  await expect(remote.getByText('Now tap Start on the main phone')).toBeVisible();
-  await tap(main, 'Continue the game');
+  // After a reload of the main phone, the remote comes back by itself. Until then it says so,
+  // also when a panel was open.
+  await tap(remote, 'Menu');
+  await main.goto('about:blank');
+  await expect(remote.getByText('The main phone is not there')).toBeVisible({ timeout: 15_000 });
+  await main.goto('./');
+  await expect(remote.getByText('Now choose on the main phone')).toBeVisible();
+  await tap(main, 'Continue the game', 'Ready');
   await expect(gameOf(remote)).toContainText('Anna, throw 1 of 3');
 
   await main.getByRole('button', { name: '1 connected' }).click();
@@ -113,8 +117,8 @@ test('works through the server when a direct connection is not possible', async 
   await main.goto('./');
   const address = await pair(main);
   const remote = await openRemote(browser, address, { direct: false });
-  await expect(remote.getByText('Now tap Start on the main phone')).toBeVisible();
-  await main.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(remote.getByText('Now choose on the main phone')).toBeVisible();
+  await startCalling(main);
   await expect(remote.getByText('Connected through the server')).toBeVisible();
   await expect(remote.getByRole('button', { name: 'Show the camera' })).toBeHidden();
   await dice(remote, '21');
@@ -128,7 +132,7 @@ test('works through the server when a direct connection is not possible', async 
 
 test('two remotes see the same table', async ({ page: main, browser }) => {
   await main.goto('./');
-  await main.getByRole('button', { name: 'Start', exact: true }).click();
+  await startCalling(main);
   const address = await pair(main);
   const one = await openRemote(browser, address);
   const two = await openRemote(browser, address);

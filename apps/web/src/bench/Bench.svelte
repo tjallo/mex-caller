@@ -108,7 +108,7 @@
     <progress value={progress.step} max={progress.steps}></progress>
     <p>Keep this page open and the screen on. The long run takes 3 minutes.</p>
   {:else if result}
-    <button onclick={copy}>{copied ? 'Copied' : 'Copy results'}</button>
+    <button class="big" onclick={copy}>{copied ? 'Copied' : 'Copy results'}</button>
     {#if error}<p role="alert">{error}</p>{/if}
     <pre>{text}</pre>
     <button onclick={start}>Run again</button>
@@ -117,7 +117,7 @@
       Measures how fast this phone reads camera frames. It takes about 5 minutes and downloads about
       30 MB. Unplug the charger, close other apps and leave the phone on the table.
     </p>
-    <button onclick={start}>Start test</button>
+    <button class="big" onclick={start}>Start test</button>
     {#if error}<p role="alert">{error}</p>{/if}
   {/if}
   <small>Version {APP_VERSION}. Results stay on this phone until you copy them.</small>
@@ -133,18 +133,9 @@
     padding: 1rem;
   }
 
-  button {
-    padding: 1rem;
-    border: 0;
-    border-radius: 1rem;
-    background: #f4f1ea;
-    color: #10151c;
-    font: inherit;
-    font-size: 1.25rem;
-  }
-
   progress {
     width: 100%;
+    accent-color: var(--yellow);
   }
 
   pre {

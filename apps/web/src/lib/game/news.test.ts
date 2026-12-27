@@ -19,9 +19,9 @@ const done = { type: 'done' } as const;
 
 it('tells what happened', () => {
   expect(news(run(start(), [1, 1]))).toEqual(['Anna is now the Knight']);
-  expect(news(run(start(), [1, 1], [5, 5]))).toEqual(['Anna is the Knight and drinks 5 sips']);
+  expect(news(run(start(), [1, 1], [5, 5]))).toEqual(['Anna, the Knight, drinks 5 sips']);
   expect(news(run(start(), [1, 1], done, [1, 1]))).toEqual([
-    'Anna is no longer the Knight and drinks 1 sip',
+    'Anna, no longer the Knight, drinks 1 sip',
     'Bob is now the Knight',
   ]);
   expect(news(run(start(), [3, 1], { type: 'point', targetId: 'b' }))).toEqual([

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { enterDice, startCalling } from './table';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -9,12 +10,13 @@ test('works without internet after the first visit', async ({ page, context }) =
 
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('button', { name: 'Die 1' })).toBeVisible();
+  await startCalling(page);
+  await page.getByRole('button', { name: 'Ready' }).click();
+  await expect(page.getByRole('button', { name: 'Enter dice' })).toBeVisible();
   await expect(page.getByText('Loading the dice reader')).toBeHidden({ timeout: 30_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Die 2' }).click();
-  await page.getByRole('button', { name: 'Die 1' }).click();
+  await enterDice(page, '21');
+  expect(await page.evaluate(() => document.fonts.check('800 20px "Barlow Condensed"'))).toBe(true);
   await expect(page.getByRole('status').first()).toContainText('MEX!');
 
   await page.goto('./#/bench'); // the app reloads itself

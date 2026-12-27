@@ -10,26 +10,30 @@
     type CameraProblem,
     type OpenCamera,
   } from './camera.ts';
+  import Picture from './Picture.svelte';
 
   interface Props {
     /** Gets the playing video, and null when it stops. */
     onvideo?: (video: HTMLVideoElement | null) => void;
     /** Drawn over the throwing area. */
     overlay?: Snippet;
+    /** Shows the lens and zoom. */
+    controls: boolean;
+    /** Gets what the user has to know when the camera doesn't work, and null when it does. */
+    onproblem: (message: string | null) => void;
   }
-  const { onvideo, overlay }: Props = $props();
+  const { onvideo, overlay, controls, onproblem }: Props = $props();
 
   const MESSAGES: Record<CameraProblem, string> = {
     refused:
-      'The camera is not allowed. Tap the icon next to the address, allow the camera, and try again. Until then you can tap the dice below.',
-    missing: 'No camera found. You can tap the dice below.',
+      'The camera is not allowed. Allow it with the icon next to the address, or tap the dice.',
+    missing: 'No camera found. You can tap the dice.',
     busy: 'Another app is using the camera. Close it and try again.',
-    insecure: 'The camera only works over a secure (https) connection. You can tap the dice below.',
-    failed: 'The camera did not start. Try again, or tap the dice below.',
+    insecure: 'The camera only works over a secure (https) connection. You can tap the dice.',
+    failed: 'The camera did not start. Try again, or tap the dice.',
   };
 
   let camera = $state.raw<OpenCamera | null>(null);
-  let problem = $state<CameraProblem | null>(null);
   let zoomValue = $state(1);
   let choice = loadChoice();
   // Every new start makes the older ones out of date.
@@ -44,12 +48,14 @@
     camera = null;
   }
 
-  async function start(retries = RETRIES) {
+  const report = (problem: CameraProblem | null) => onproblem(problem && MESSAGES[problem]);
+
+  export async function start(retries = RETRIES) {
     stop();
     const mine = attempt;
-    problem = null;
+    report(null);
     if (!navigator.mediaDevices) {
-      problem = 'insecure';
+      report('insecure');
       return;
     }
     try {
@@ -68,7 +74,7 @@
       if (retries > 0 && (found === 'busy' || found === 'failed')) {
         await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
         if (mine === attempt) void start(retries - 1);
-      } else if (mine === attempt) problem = found;
+      } else if (mine === attempt) report(found);
     }
   }
 
@@ -91,12 +97,6 @@
     else stop();
   }
 
-  const show = (stream: MediaStream) => (video: HTMLVideoElement) => {
-    video.srcObject = stream;
-    onvideo?.(video);
-    return () => onvideo?.(null);
-  };
-
   onMount(() => {
     void start();
     return stop;
@@ -106,15 +106,9 @@
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
 <section aria-label="Camera">
-  {#if problem}
-    <p role="alert">{MESSAGES[problem]}</p>
-    <button onclick={() => start()}>Try again</button>
-  {:else if camera}
-    <div class="view">
-      <video {@attach show(camera.stream)} autoplay playsinline muted></video>
-      <div class="area"><span class="hint">Throw here</span>{@render overlay?.()}</div>
-    </div>
-    <div class="controls">
+  {#if camera}
+    <Picture stream={camera.stream} {onvideo} {overlay} />
+    <div class="controls" hidden={!controls}>
       {#if camera.lenses.length > 1}
         <label>
           Lens
@@ -146,77 +140,28 @@
 
 <style>
   section {
-    width: 100%;
-  }
-
-  .view {
-    position: relative;
-    width: fit-content;
-    margin: 0 auto;
-    overflow: hidden;
-    border-radius: 1rem;
-  }
-
-  video {
-    display: block;
-    max-width: 100%;
-    max-height: var(--camera-height, 45dvh);
-  }
-
-  /* The largest square in the middle: the part that the app reads. */
-  .area {
-    position: absolute;
-    inset: 0;
-    aspect-ratio: 1;
-    max-width: 100%;
-    max-height: 100%;
-    margin: auto;
-    box-sizing: border-box;
-    outline: 3px solid #f4c542;
-    outline-offset: -3px;
-    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 50%);
-  }
-
-  .hint {
-    float: left;
-    padding: 0.1rem 0.4rem;
-    background: #f4c542;
-    color: #10151c;
-    font-size: 0.9rem;
-  }
-
-  .controls {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
-    justify-content: center;
-    margin-top: 0.75rem;
+    flex-direction: column;
+    gap: 0.5rem;
+    height: 100%;
+  }
+
+  .controls:not([hidden]) {
+    display: grid;
+    gap: 0.25rem;
   }
 
   label {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
   }
 
-  .zoom {
+  input,
+  select {
     flex: 1;
-    min-width: 12rem;
-  }
-
-  input {
-    flex: 1;
-    min-height: 2.5rem;
-  }
-
-  select,
-  button {
+    min-width: 0;
     min-height: 2.75rem;
-    padding: 0 1rem;
-    border: 0;
-    border-radius: 0.75rem;
-    background: #f4f1ea;
-    color: #10151c;
-    font: inherit;
+    accent-color: var(--yellow);
   }
 </style>
