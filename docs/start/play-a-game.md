@@ -35,10 +35,11 @@ Tap **End the game** in the menu. Every connected phone then shows who drank wha
 - **Share as a picture** opens the share menu of your phone. Where that isn't possible, it saves the picture.
 - **Close** on any phone closes it everywhere, and you can't get it back. Share it first if you want to keep it.
 
-Want to see it earlier? Tap **Who drank what?** in the menu during the game.
+Want to see it earlier? Tap **Who drank what?** between rounds, or in the menu.
 
 ## Good to know
 
+- **Somebody doesn't know the rules?** Tap **Rules** in the menu. The game waits.
 - **Don't forget "I'm done".** Otherwise the next throw still counts for the same player. **Undo** takes back one step at a time.
 - **Correct a score** by tapping it. The game is corrected too, including the sips.
 - **Change players** and **End the game** are in the menu at the top right. Players can only change after a round.

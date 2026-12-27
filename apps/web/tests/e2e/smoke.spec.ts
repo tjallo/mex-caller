@@ -31,3 +31,12 @@ test('the licences are one tap away', async ({ page }) => {
   await page.getByRole('link', { name: 'Back' }).click();
   await expect(page.getByRole('button', { name: 'Play a game' })).toBeVisible();
 });
+
+test('the rules are one tap away', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await expect(page.getByRole('heading', { name: 'Rules of Mexxen' })).toBeVisible();
+  await expect(page.getByText('Mex, beats everything')).toBeVisible();
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page.getByRole('button', { name: 'Play a game' })).toBeVisible();
+});

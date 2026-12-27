@@ -7,6 +7,7 @@
   import { overviewOf } from '../lib/game/overview';
   import { keepsScore } from '../lib/game/scoreboard';
   import type { Face } from '../lib/scoring/score';
+  import RuleList from '../rules/RuleList.svelte';
   import Icon from '../ui/Icon.svelte';
   import Sheet from '../ui/Sheet.svelte';
   import BigDisplay from './BigDisplay.svelte';
@@ -111,6 +112,14 @@
   let menu = $state<'open' | 'ending' | null>(null);
   const soFar = $derived(game && overviewOf(game));
   let isLookingBack = $state(false);
+  let isReadingRules = $state(false);
+  // Another phone can end the game. The panels must not come back in the next one.
+  $effect(() => {
+    if (game) return;
+    menu = null;
+    isLookingBack = false;
+    isReadingRules = false;
+  });
   /** Closes the menu, and does what was chosen. */
   function choose(command: Command) {
     menu = null;
@@ -237,6 +246,9 @@
           {#if !needsPad}
             <button disabled={isBlocked} onclick={() => startPicking(false)}>Enter dice</button>
           {/if}
+          {#if game?.phase === 'roundOver' && soFar}
+            <button onclick={() => (isLookingBack = true)}>Who drank what?</button>
+          {/if}
           {#if !game && !onlyCalls}
             <button onclick={() => (isSettingUp = true)}>Play a game</button>
           {/if}
@@ -288,6 +300,14 @@
     >
       Who drank what?
     </button>
+    <button
+      onclick={() => {
+        menu = null;
+        isReadingRules = true;
+      }}
+    >
+      Rules
+    </button>
     {#if menu === 'ending'}
       <div class="row">
         <button class="danger" onclick={() => choose({ type: 'endGame' })}>
@@ -316,6 +336,13 @@
 {:else if soFar && isLookingBack && !isAway}
   <Sheet label="Overview" full onclose={() => (isLookingBack = false)}>
     <OverviewPanel overview={soFar} onclose={() => (isLookingBack = false)} />
+  </Sheet>
+{:else if game && isReadingRules && !isAway}
+  <Sheet label="Rules" onclose={() => (isReadingRules = false)}>
+    <!-- Without this, the browser scrolls down to the first button. -->
+    <h2 tabindex="-1" {@attach (title) => title.setAttribute('autofocus', '')}>Rules</h2>
+    <RuleList />
+    <button class="big" onclick={() => (isReadingRules = false)}>Back to the game</button>
   </Sheet>
 {:else if view.overview && !isAway}
   <Sheet label="Overview" full onclose={() => oncommand({ type: 'closeOverview' })}>

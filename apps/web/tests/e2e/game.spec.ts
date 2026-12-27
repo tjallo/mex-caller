@@ -100,7 +100,9 @@ test('shows who drank what, shares it as a picture and starts a rematch', async 
   await dice(page, '21');
   await dice(page, '32');
   await dice(page, '65');
-  await tap(page, 'Menu', 'Who drank what?');
+  await tap(page, 'Menu');
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await menu.getByRole('button', { name: 'Who drank what?' }).click();
   await expect(overview.getByRole('listitem').first()).toHaveText('Bob2 sips');
   await expect(overview).toContainText('Most mexes');
   await tap(page, 'Close');

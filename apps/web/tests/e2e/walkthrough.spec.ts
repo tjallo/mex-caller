@@ -48,7 +48,7 @@ test('a whole game, step by step', async ({ page }, testInfo) => {
     expect(texts.map((text) => text.trim().split(/\s+/).join(' '))).toEqual(rows);
   };
   const lookBack = async (expected: Record<string, number>) => {
-    await page.getByRole('button', { name: 'Menu' }).click();
+    // Between rounds there is a button for it.
     await page.getByRole('button', { name: 'Who drank what?' }).click();
     await sipsOf(page, expected);
     await shot('who-drank-what');
@@ -56,6 +56,7 @@ test('a whole game, step by step', async ({ page }, testInfo) => {
   };
 
   await page.goto('./');
+  await expect(page.getByRole('button', { name: 'Play a game' })).toBeVisible();
   await shot('start');
   await page.getByRole('button', { name: 'Play a game' }).click();
   for (const name of ['Anna', 'Bob', 'Cas']) {
@@ -155,6 +156,14 @@ test('a whole game, step by step', async ({ page }, testInfo) => {
   await test.step('round 6: the Knight has left, and Dirk has joined', async () => {
     await page.getByRole('button', { name: 'Menu' }).click();
     await shot('menu');
+    await page.getByRole('button', { name: 'Rules' }).click();
+    const rules = page.getByRole('dialog', { name: 'Rules' });
+    await expect(rules).toContainText('the Knight drinks the number on one die');
+    await expect(rules.getByRole('heading', { name: 'Rules' })).toBeInViewport();
+    await shot('rules');
+    await rules.getByRole('button', { name: 'Back to the game' }).click();
+    await expect(rules).toBeHidden();
+    await page.getByRole('button', { name: 'Menu' }).click();
     await page.getByRole('button', { name: 'Change players' }).click();
     await page.getByRole('button', { name: 'Remove Bob' }).click();
     await page.getByLabel('Name').fill('Dirk');
@@ -170,6 +179,7 @@ test('a whole game, step by step', async ({ page }, testInfo) => {
     await tap("I'm done", 'Dirk, throw 1 of 3');
     await dice('42', 'Dirk, throw 2 of 3');
     await tap("I'm done", 'Round 6 is over', 'Dirk', 'loses and drinks 1 sip');
+    await table('Anna 63 0 6', 'Cas 500 0 11', 'Dirk 42 +1 1');
   });
 
   await test.step('the end', async () => {
@@ -178,7 +188,9 @@ test('a whole game, step by step', async ({ page }, testInfo) => {
     await shot('ends');
     await page.getByRole('button', { name: 'Yes, end the game' }).click();
     await sipsOf(page, { Anna: 6, Bob: 6, Cas: 11, Dirk: 1 });
-    await expect(overview).toContainText('6 rounds');
+    for (const text of ['6 rounds', 'Bob, 2', 'Bob, 8 turns', 'Anna, 2 sips in round 2']) {
+      await expect(overview).toContainText(text);
+    }
     await shot('overview');
   });
 });

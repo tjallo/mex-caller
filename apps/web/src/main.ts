@@ -9,10 +9,12 @@ for (const font of document.fonts) void font.load().catch(() => {});
 
 // Hash routes work on any static server, under any path.
 const route = () =>
-  /^#\/(bench|test|licences|remote\/[\w-]+)(?=\?|$)/.exec(location.hash)?.[1] ?? 'play';
+  /^#\/(bench|test|rules|licences|remote\/[\w-]+)(?=\?|$)/.exec(location.hash)?.[1] ?? 'play';
 const opened = route();
 if (opened === 'bench') {
   mount((await import('./bench/Bench.svelte')).default, { target });
+} else if (opened === 'rules') {
+  mount((await import('./rules/Rules.svelte')).default, { target });
 } else if (opened === 'licences') {
   mount((await import('./licences/Licences.svelte')).default, { target });
 } else if (opened.startsWith('remote/')) {

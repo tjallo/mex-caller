@@ -334,7 +334,7 @@
           Version {APP_VERSION}{#if offline === 'ready'}, works without internet{:else if offline === 'saving'},
             saving for use without internet…{/if}
         </span>
-        · <a href="#/licences">Licences</a>
+        · <a href="#/rules">Rules</a> · <a href="#/licences">Licences</a>
       </small>
     </footer>
   </Cover>
