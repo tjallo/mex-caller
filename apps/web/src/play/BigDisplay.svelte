@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { TableView } from '@mex-caller/protocol';
-  import { currentPlayer, losers } from '../lib/game/engine';
-  import { nameOf, sips } from '../lib/game/news';
+  import { currentPlayer } from '../lib/game/engine';
+  import { nameOf } from '../lib/game/news';
   import { score } from '../lib/scoring/score';
   import DieFace from '../ui/DieFace.svelte';
   import { fit } from '../ui/fit';
+  import RoundTable from './RoundTable.svelte';
 
-  /** The biggest thing on the screen: a score, whose turn it is, or who lost. */
+  /** The biggest thing on the screen: a score, whose turn it is, or how the round ended. */
   interface Props {
     view: TableView;
     /** Shows whose turn it is instead of the last score. */
@@ -25,12 +26,6 @@
   const result = $derived(view.board.faces && score(...view.board.faces));
   const text = $derived(result?.kind === 'mex' ? 'MEX!' : (result?.key ?? ''));
   const isNewTurn = $derived(!!game && !game.turn.dice);
-
-  const lost = $derived(game ? losers(game) : []);
-  const loserNames = $derived.by(() => {
-    const names = lost.map((id) => nameOf(game as NonNullable<typeof game>, id));
-    return names.length > 3 ? `${names.length} players` : names.join(' and ');
-  });
 </script>
 
 {#snippet large(words: string)}<b {@attach fit(words)}>{words}</b>{/snippet}
@@ -45,13 +40,7 @@
         <span class="label">I can't read this. Tap to enter the dice</span>
       </button>
     {:else if game?.phase === 'roundOver'}
-      <div class="content lost">
-        {@render large(loserNames)}
-        <span class="label">
-          {lost.length > 1 ? 'lose and drink' : 'loses and drinks'}
-          {sips(2 ** game.mexes)}
-        </span>
-      </div>
+      <RoundTable {game} />
     {:else if game && isNamed}
       <div class="content turn">{@render large(currentPlayer(game).name)}</div>
     {:else if result}
@@ -143,11 +132,6 @@
 
   .mex:not(.calm) b {
     animation: mex 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
-  }
-
-  .lost {
-    background: var(--red);
-    color: #fff;
   }
 
   @keyframes snap {

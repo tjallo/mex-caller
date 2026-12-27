@@ -1,6 +1,6 @@
 <script lang="ts">
   import { currentPlayer, type GameState } from '../lib/game/engine';
-  import { hint, news, throwCount } from '../lib/game/news';
+  import { hint, news, throwCount, throwsText } from '../lib/game/news';
 
   /** Who drinks, whose turn it is and what to do now. */
   interface Props {
@@ -22,7 +22,10 @@
   const other = $derived(
     news(
       game,
-      game.events.filter((event) => event.type !== 'drink'),
+      // The last score is in the table of the round.
+      game.events.filter(
+        (event) => event.type !== 'drink' && !(isOver && event.type === 'turnOver'),
+      ),
     ),
   );
   const advice = $derived(isOver ? 'Throw, or tap Next round' : hint(game));
@@ -43,7 +46,7 @@
       {#if isOver}{player.name} starts round {game.round + 1}
       {:else}{isNamed ? 'Your turn' : player.name}{/if}
     </span>
-    {#if !isOver}<em>Throw {game.turn.throws + 1} of {game.limit}</em>{/if}
+    {#if !isOver}<em>{throwsText(game)}</em>{/if}
   </div>
   <div class="tip">
     <p>

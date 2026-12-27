@@ -134,7 +134,9 @@ export function reduce(state: GameState, action: Action): GameState {
   if (next === state || !state.tally) return next;
   // The events that are left after changing the players were counted before.
   const isCounted = action.type === 'players';
-  const tally = isCounted ? withPlayers(state.tally, next.players) : count(state.tally, next);
+  const tally = isCounted
+    ? withPlayers(state.tally, next.players)
+    : count(state.tally, next, next.round !== state.round);
   return { ...next, tally };
 }
 
