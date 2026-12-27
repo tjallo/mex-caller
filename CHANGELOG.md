@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-27
+
+### Added
+
+- The app adds up the sips of a whole evening. From the second game, **Who drank what?** shows this game and the evening next to each other, also in the shared picture. A new evening starts after a pause of 12 hours, or with **Start a new evening**.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added

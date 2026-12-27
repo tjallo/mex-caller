@@ -9,7 +9,7 @@
 
 ## What stays on your phone
 
-The browser stores these for the app: the app itself, your choice of lens, zoom, voice and mute, the current game with the names of the players, the secret of the remotes for at most 12 hours, and the count of the acceptance test. [Clearing the site's data](../guides/offline#remove-it) removes all of it.
+The browser stores these for the app: the app itself, your choice of lens, zoom, voice and mute, the current game with the names of the players, the names and sips of the last evening, the secret of the remotes for at most 12 hours, and the count of the acceptance test. [Clearing the site's data](../guides/offline#remove-it) removes all of it.
 
 A picture is only saved when you tap **Save this picture on my phone** in the [debug view](./screens#debug-view). It goes to the downloads folder of your phone.
 

@@ -1,6 +1,6 @@
 /** The overview as a picture, to send to friends. Made on this phone. */
 import { APP_NAME } from '../lib/appInfo';
-import { factsOf, ranking, roundsOf, type Overview } from '../lib/game/overview';
+import { factsOf, roundsOf, rowsOf, type Overview } from '../lib/game/overview';
 import { sips } from '../lib/game/news';
 
 const WIDTH = 1080;
@@ -8,7 +8,8 @@ const EDGE = 72;
 const ROW = 92;
 
 function draw(overview: Overview): HTMLCanvasElement {
-  const rows = ranking(overview);
+  const rows = rowsOf(overview);
+  const hasEvening = !!overview.evening;
   const facts = factsOf(overview);
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
@@ -31,17 +32,33 @@ function draw(overview: Overview): HTMLCanvasElement {
   write('Who drank what?', 160, display(120), color('--yellow'));
   write(`Mexxen, ${roundsOf(overview)}`, 225, small(42), color('--dim'));
 
+  const column = (text: string, right: number, y: number, font: string, fill: string) => {
+    context.font = font;
+    context.fillStyle = fill;
+    context.textAlign = 'right';
+    context.fillText(text, right, y, 200);
+  };
+  const [first, second] = [WIDTH - EDGE - 230, WIDTH - EDGE];
   let y = 330;
+  if (hasEvening) {
+    column('This game', first, y - 80, small(34), color('--dim'));
+    column('Evening', second, y - 80, small(34), color('--dim'));
+  }
   rows.forEach((row, index) => {
-    if (index === 0 && row.sips > 0) {
+    if (index === 0 && row.sips) {
       context.fillStyle = color('--red');
       context.fillRect(EDGE - 24, y - 66, WIDTH - 2 * EDGE + 48, ROW - 4);
     }
     context.font = display(64);
     context.fillStyle = color('--ink');
     context.textAlign = 'left';
-    context.fillText(row.name, EDGE, y, WIDTH - 2 * EDGE - 340);
-    write(sips(row.sips), y, display(64), color('--ink'), true);
+    context.fillText(row.name, EDGE, y, WIDTH - 2 * EDGE - (hasEvening ? 450 : 340));
+    if (hasEvening) {
+      column(String(row.sips ?? '–'), first, y, display(64), color('--ink'));
+      column(String(row.evening), second, y, display(64), color('--ink'));
+    } else {
+      write(sips(row.sips ?? 0), y, display(64), color('--ink'), true);
+    }
     y += ROW;
   });
   y += 20;

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { tappedDice } from './dice.ts';
 import { newGame } from './engine.ts';
 import { play, startOf } from './history.ts';
-import { loadGame, loadNames, saveGame, savePlayers } from './storage.ts';
+import { loadEvening, loadGame, loadNames, saveEvening, saveGame, savePlayers } from './storage.ts';
 
 const memory = (start: Record<string, string> = {}) => {
   const data = new Map(Object.entries(start));
@@ -32,6 +32,26 @@ it('remembers the names', () => {
   expect(loadNames(store)).toEqual([]);
   savePlayers(players, store);
   expect(loadNames(store)).toEqual(['Anna', 'Bob']);
+});
+
+it('remembers the evening', () => {
+  const store = memory();
+  const evening = { games: 2, endedAt: 5, players: [{ name: 'Anna', sips: 3 }] };
+  expect(loadEvening(store)).toBeNull();
+  saveEvening(evening, store);
+  expect(loadEvening(store)).toEqual(evening);
+  saveEvening(null, store);
+  expect(loadEvening(store)).toBeNull();
+  for (const broken of [
+    '{',
+    '{}',
+    '{"games":1,"endedAt":1}',
+    '{"games":1,"endedAt":1,"players":[{}]}',
+  ]) {
+    expect(loadEvening(memory({ 'mex-caller.evening.1': broken }))).toBeNull();
+  }
+  expect(loadEvening(blocked)).toBeNull();
+  expect(() => saveEvening(evening, blocked)).not.toThrow();
 });
 
 it('ignores broken or blocked storage', () => {

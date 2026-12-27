@@ -4,7 +4,14 @@
   import { CallPlayer, loadClips } from './lib/audio/player';
   import { YoloDetector } from './lib/detector/yolo';
   import type { Ending, Player } from './lib/game/engine';
-  import { loadGame, loadNames, saveGame, savePlayers } from './lib/game/storage';
+  import {
+    loadEvening,
+    loadGame,
+    loadNames,
+    saveEvening,
+    saveGame,
+    savePlayers,
+  } from './lib/game/storage';
   import { saveForOffline, startWaitingVersion, type OfflineState } from './lib/offline';
   import { newSecret } from './lib/remote/secure';
   import { MainSession, type SessionState } from './lib/remote/session';
@@ -75,7 +82,7 @@
   void firstLoad.catch(() => {}).then(() => saveForOffline((state) => (offline = state)));
 
   const savedGame = loadGame();
-  let table = $state.raw(tableOf(null));
+  let table = $state.raw(tableOf(null, loadEvening()));
   let names = $state.raw<readonly string[]>(loadNames());
   let isSettingUp = $state(false);
   const throws = new ThrowDetector();
@@ -88,6 +95,7 @@
       savePlayers(players);
       names = players.map((player) => player.name);
     }
+    if (next.evening !== table.evening) saveEvening(next.evening);
     table = next;
     if (isNewGame) saveGame(next.game);
     if (call) player?.play(call);
@@ -184,7 +192,7 @@
     await start();
   }
   async function continueGame() {
-    if (savedGame) table = tableOf(savedGame);
+    if (savedGame) table = tableOf(savedGame, table.evening);
     await start();
   }
 

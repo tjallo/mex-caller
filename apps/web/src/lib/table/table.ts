@@ -5,6 +5,7 @@
 import type { Command, TableView } from '@mex-caller/protocol';
 import { readDice, tappedDice } from '../game/dice.ts';
 import { canChangePlayers, isFinished, newGame, type Dice } from '../game/engine.ts';
+import { goingOn, withGame, type Evening } from '../game/evening.ts';
 import { overviewOf, type Overview } from '../game/overview.ts';
 import { correct, lastDice, play, startOf, undo, type Game } from '../game/history.ts';
 import { afterReading, EMPTY_BOARD, type Board } from '../live/board.ts';
@@ -27,6 +28,8 @@ export interface Table {
   isResumed: boolean;
   /** Of the game that just ended, until somebody closes it or a new game starts. */
   overview: Overview | null;
+  /** The games that ended this evening. */
+  evening: Evening | null;
 }
 
 export interface Outcome {
@@ -42,9 +45,10 @@ function boardOf(game: Game | null): Board {
   return dice ? { faces: facesOf(dice), notice: null } : EMPTY_BOARD;
 }
 
-export function tableOf(game: Game | null): Table {
+export function tableOf(game: Game | null, evening: Evening | null = null): Table {
   const board = boardOf(game);
-  return { rev: 0, game, board, editor: null, isResumed: board.faces !== null, overview: null };
+  const isResumed = board.faces !== null;
+  return { rev: 0, game, board, editor: null, isResumed, overview: null, evening };
 }
 
 const change = (table: Table, changes: Partial<Table>): Table => ({
@@ -55,7 +59,12 @@ const change = (table: Table, changes: Partial<Table>): Table => ({
 const silent = (table: Table): Outcome => ({ table, call: null });
 
 /** Handles a tap on one of the phones. Returns the same table when it is not possible now. */
-export function tap(table: Table, command: Command, phone: PhoneId): Outcome {
+export function tap(
+  table: Table,
+  command: Command,
+  phone: PhoneId,
+  now: number = Date.now(),
+): Outcome {
   const { game, editor } = table;
   if (editor !== null) {
     if (command.type === 'cancelEdit') return silent(change(table, { editor: null }));
@@ -91,11 +100,26 @@ export function tap(table: Table, command: Command, phone: PhoneId): Outcome {
       if (game || command.players.length < 2) return silent(table);
       const next = startOf(newGame(command.players, command.ending));
       return silent(
-        change(table, { game: next, board: EMPTY_BOARD, isResumed: false, overview: null }),
+        change(table, {
+          game: next,
+          board: EMPTY_BOARD,
+          isResumed: false,
+          overview: null,
+          evening: goingOn(table.evening, now),
+        }),
       );
     }
-    case 'endGame':
-      return silent(game ? change(table, { game: null, overview: overviewOf(game.state) }) : table);
+    case 'endGame': {
+      if (!game) return silent(table);
+      const overview = overviewOf(game.state, table.evening);
+      const evening = overview ? withGame(table.evening, overview.tally, now) : table.evening;
+      return silent(change(table, { game: null, overview, evening }));
+    }
+    case 'newEvening': {
+      if (game || !table.evening) return silent(table);
+      const overview = table.overview && { ...table.overview, evening: undefined };
+      return silent(change(table, { overview, evening: null }));
+    }
     case 'closeOverview':
       return silent(table.overview ? change(table, { overview: null }) : table);
     case 'edit':
@@ -147,5 +171,6 @@ export const viewOf = (table: Table, phone: PhoneId): TableView => ({
   canUndo: (table.game?.steps.length ?? 0) > 0,
   board: table.board,
   overview: table.overview,
+  evening: table.evening,
   editor: table.editor === null ? null : table.editor === phone ? 'you' : 'other',
 });

@@ -61,14 +61,16 @@ A phone shows everything below each other. A tablet or laptop has the score on t
 
 After **End the game** on every phone, and during a game from the menu, or with the button between rounds.
 
-| Part                   | Meaning                                                          |
-| ---------------------- | ---------------------------------------------------------------- |
-| The players            | Their sips in this game, also of those who left. Most sips first |
-| Most mexes             | Who threw mex most often                                         |
-| Longest Knight         | Who was the Knight during the most turns, of anybody             |
-| Worst round            | The round that cost its loser the most sips                      |
-| **Rematch**            | The same players, from zero. Only after the game                 |
-| **Share as a picture** | Makes a picture of this overview on your phone                   |
+| Part                    | Meaning                                                              |
+| ----------------------- | -------------------------------------------------------------------- |
+| The players             | Their sips in this game, also of those who left. Most sips first     |
+| Most mexes              | Who threw mex most often                                             |
+| Longest Knight          | Who was the Knight during the most turns, of anybody                 |
+| Worst round             | The round that cost its loser the most sips                          |
+| Most this evening       | From the second game: who drank the most in all games of the evening |
+| **Rematch**             | The same players, from zero. Only after the game                     |
+| **Share as a picture**  | Makes a picture of this overview on your phone                       |
+| **Start a new evening** | The next game counts from zero. Only after the second game           |
 
 ## Debug view
 

@@ -147,7 +147,7 @@ test('shows who drank what, shares it as a picture and starts a rematch', async 
   await tap(page, 'Menu');
   const menu = page.getByRole('dialog', { name: 'Menu' });
   await menu.getByRole('button', { name: 'Who drank what?' }).click();
-  await expect(overview.getByRole('listitem').first()).toHaveText('Bob2 sips');
+  await expect(overview.getByRole('listitem').first()).toHaveText('Bob 2 sips');
   await expect(overview).toContainText('Most mexes');
   await tap(page, 'Close');
   await expect(overview).toBeHidden();
@@ -165,4 +165,29 @@ test('shows who drank what, shares it as a picture and starts a rematch', async 
   await expect(overview).toBeHidden();
   await expect(game).toContainText('Bob, throw 1 of 3');
   await expect(game).toContainText('Round 1');
+
+  // The second game of the evening: Bob is stuck again, and drinks 1.
+  await dice(page, '32');
+  await tap(page, 'Stuck!');
+  for (const faces of ['65', '64']) {
+    await dice(page, faces);
+    await tap(page, "I'm done");
+  }
+  await tap(page, 'Who drank what?');
+  await expect(overview.getByRole('listitem').first()).toHaveText(/^Bob\s*1\s*3$/);
+  await expect(page.getByRole('button', { name: 'Start a new evening' })).toBeHidden();
+  await tap(page, 'Close', 'Menu', 'End the game', 'Yes, end the game');
+  await expect(overview).toContainText('Bob, 3 sips in 2 games');
+  await tap(page, 'Close');
+
+  // Without a rematch and after a reload, the evening still goes on.
+  await page.reload();
+  await tap(page, 'Play a game', "Let's play", 'Ready');
+  await expect(page.getByText('Loading the dice reader')).toBeHidden({ timeout: 30_000 });
+  await dice(page, '11');
+  await dice(page, '22');
+  await tap(page, 'Menu', 'End the game', 'Yes, end the game');
+  await expect(overview).toContainText('in 3 games');
+  await tap(page, 'Start a new evening', 'Yes, count from zero');
+  await expect(overview).not.toContainText('evening');
 });

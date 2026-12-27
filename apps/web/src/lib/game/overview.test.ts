@@ -3,7 +3,7 @@ import type { Face } from '../scoring/score.ts';
 import { tappedDice } from './dice.ts';
 import { newGame, type Action, type GameState } from './engine.ts';
 import { correct, play, startOf, undo, type Game } from './history.ts';
-import { factsOf, overviewOf, ranking, roundsOf, type Overview } from './overview.ts';
+import { factsOf, overviewOf, ranking, roundsOf, rowsOf, type Overview } from './overview.ts';
 
 const [anna, bob, cas] = ['Anna', 'Bob', 'Cas'].map((name) => ({ id: name, name })) as [
   { id: string; name: string },
@@ -69,6 +69,32 @@ describe('the overview', () => {
     const unfinished = run(firstRound, dice(6, 5), done, dice(6, 5));
     expect(overview(unfinished)).toMatchObject({ rounds: 1, players: [bob, cas, anna] });
     expect(roundsOf(overview(unfinished))).toBe('1 round');
+  });
+
+  it('shows the evening next to this game, also for who does not play now', () => {
+    expect(rowsOf(overview(firstRound))[0]).toEqual({
+      id: 'Bob',
+      name: 'Bob',
+      sips: 2,
+      evening: null,
+    });
+    const players = [
+      { name: 'Anna', sips: 9 },
+      { name: 'Eva', sips: 1 },
+      { name: 'Dirk', sips: 4 },
+    ];
+    const both = overviewOf(firstRound.state, { games: 2, endedAt: 1, players }) as Overview;
+    expect(rowsOf(both).map(({ name, sips, evening }) => [name, sips, evening])).toEqual([
+      ['Bob', 2, 2],
+      ['Cas', 2, 2],
+      ['Anna', 0, 9],
+      ['Dirk', null, 4],
+      ['Eva', null, 1],
+    ]);
+    expect(factsOf(both).at(-1)).toEqual({
+      label: 'Most this evening',
+      value: 'Anna, 9 sips in 3 games',
+    });
   });
 
   it('leaves out what did not happen', () => {

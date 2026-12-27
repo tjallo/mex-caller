@@ -1,18 +1,22 @@
 <script lang="ts">
   import { sips } from '../lib/game/news';
-  import { factsOf, ranking, roundsOf, type Overview } from '../lib/game/overview';
+  import { factsOf, roundsOf, rowsOf, type Overview } from '../lib/game/overview';
   import { shareOverview } from './overviewPicture';
 
   interface Props {
     overview: Overview;
     /** Starts again with the same players. Only when the game has ended. */
     onrematch?: (players: Overview['players']) => void;
+    /** Lets the next game count from zero. Only when the game has ended. */
+    onnewevening?: () => void;
     onclose: () => void;
   }
-  const { overview, onrematch, onclose }: Props = $props();
+  const { overview, onrematch, onnewevening, onclose }: Props = $props();
 
-  const rows = $derived(ranking(overview));
+  const rows = $derived(rowsOf(overview));
   const facts = $derived(factsOf(overview));
+
+  let isAsking = $state(false);
 
   let failed = $state(false);
   async function share() {
@@ -28,10 +32,18 @@
 <div class="overview">
   <h2>{onrematch ? 'Who drank what?' : 'Who drank what so far?'}</h2>
   <p>{roundsOf(overview)}</p>
+  {#if overview.evening}
+    <div class="head"><span>This game</span><span>Evening</span></div>
+  {/if}
   <ol>
     {#each rows as row, index (row.id)}
-      <li class={{ most: index === 0 && row.sips > 0 }}>
-        <span>{row.name}</span><b>{sips(row.sips)}</b>
+      <li class={{ most: index === 0 && !!row.sips }}>
+        <span>{row.name}</span>
+        {#if overview.evening}
+          <b class="number">{row.sips ?? '–'}</b><b class="number">{row.evening}</b>
+        {:else}
+          <b>{sips(row.sips ?? 0)}</b>
+        {/if}
       </li>
     {/each}
   </ol>
@@ -50,6 +62,16 @@
       Rematch
     </button>{/if}
   <button onclick={share}>Share as a picture</button>
+  {#if overview.evening && onnewevening}
+    {#if isAsking}
+      <div class="row">
+        <button class="danger" onclick={onnewevening}>Yes, count from zero</button>
+        <button onclick={() => (isAsking = false)}>No</button>
+      </div>
+    {:else}
+      <button onclick={() => (isAsking = true)}>Start a new evening</button>
+    {/if}
+  {/if}
   <button class="link" onclick={onclose}>Close</button>
 </div>
 
@@ -93,6 +115,22 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .head {
+    display: flex;
+    justify-content: end;
+    padding: 0 0.625rem;
+    color: var(--dim);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .head span,
+  .number {
+    flex: none;
+    width: 5rem;
+    text-align: right;
   }
 
   .most {

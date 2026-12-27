@@ -99,6 +99,15 @@ for (const count of [2, 20]) {
     await page.getByRole('button', { name: 'Yes, end the game' }).click();
     await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible();
     await expectToFit(page, 'overview');
+    // The second game of an evening has more to show.
+    await page.getByRole('button', { name: 'Rematch' }).click();
+    await enterDice(page, '11');
+    await enterDice(page, '66');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'End the game' }).click();
+    await page.getByRole('button', { name: 'Yes, end the game' }).click();
+    await page.getByRole('button', { name: 'Start a new evening' }).click();
+    await expectToFit(page, 'evening');
   });
 }
 
