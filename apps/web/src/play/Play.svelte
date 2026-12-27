@@ -33,7 +33,8 @@
     /** The picture of the camera, and null when it stops. */
     onstream: (stream: MediaStream | null) => void;
     onlyCalls: boolean;
-    top?: Snippet;
+    /** Connects a remote: as a small button, or with words. */
+    remote: Snippet<[isSmall: boolean]>;
   }
   const props: Props = $props();
   const { context, detector, throws, progress, load, debug, oncall, onread } = $derived(props);
@@ -47,6 +48,14 @@
   let delays = $state.raw<number[]>([]);
   // svelte-ignore state_referenced_locally
   let throwState = $state(props.throws.state);
+
+  let running = $state<Camera>();
+  let problem = $state<string | null>(null);
+
+  // The user aims first. The first throw ends that, and so does anything that a remote does.
+  // svelte-ignore state_referenced_locally
+  let aimingAt = $state<number | null>(props.onlyCalls ? null : props.view.rev);
+  const isAiming = $derived(aimingAt === props.view.rev && problem === null);
 
   function onReading(next: Reading) {
     const event = throws.observe(next);
@@ -92,6 +101,22 @@
   });
 </script>
 
+{#snippet heading()}
+  <h2>Aim the camera</h2>
+  <p>
+    Point straight down, until the whole place where you throw is inside the square.
+    {#if !staysOn}
+      This phone may turn its screen off: set a longer screen timeout in its settings.
+    {/if}
+  </p>
+{/snippet}
+{#snippet buttons()}
+  <div class="row">
+    {@render props.remote(false)}
+    <button class="big" onclick={() => (aimingAt = null)}>Ready</button>
+  </div>
+{/snippet}
+
 <Table
   view={props.view}
   names={props.names}
@@ -99,30 +124,45 @@
   onmute={props.onmute}
   oncommand={props.oncommand}
   onlyCalls={props.onlyCalls}
-  top={props.top}
+  isMain
+  needsPad={problem !== null}
+  hasPicture={problem === null}
+  aiming={isAiming ? { heading, buttons } : null}
 >
-  {#snippet camera()}
+  {#snippet top()}{@render props.remote(true)}{/snippet}
+  {#snippet notes()}
+    {#if problem}
+      <p class="note" role="alert">
+        {problem}
+        <button onclick={() => running?.start()}>Try again</button>
+      </p>
+    {/if}
     {#if reader === 'loading'}
-      <p class="reader">
+      <p class="note">
         Loading the dice reader…
         <progress value={progress} aria-label="Dice reader"></progress>
       </p>
     {:else if reader === 'failed'}
-      <p class="reader" role="alert">
+      <p class="note" role="alert">
         The dice reader stopped. Check your connection.
         <button onclick={read}>Load it again</button>
       </p>
     {/if}
-
-    <Camera onvideo={onVideo}>
+  {/snippet}
+  {#snippet camera()}
+    <Camera
+      bind:this={running}
+      onvideo={onVideo}
+      onproblem={(message) => (problem = message)}
+      controls={isAiming}
+    >
       {#snippet overlay()}
         {#if debug && reading}<Boxes dice={reading.dice} />{/if}
       {/snippet}
     </Camera>
-    {#if !staysOn}
-      <small>
-        This phone may turn its screen off. Set a longer screen timeout in the phone's settings.
-      </small>
+    {#if !isAiming}
+      <button class="again" aria-label="Aim the camera" onclick={() => (aimingAt = props.view.rev)}
+      ></button>
     {/if}
   {/snippet}
 </Table>
@@ -139,11 +179,20 @@
 {/if}
 
 <style>
-  .reader {
-    margin: 0;
+  .again {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: none;
   }
 
-  .reader button {
-    padding: 0.75rem 1rem;
+  .again:focus-visible {
+    outline-offset: -3px;
+  }
+
+  progress {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--dark);
   }
 </style>

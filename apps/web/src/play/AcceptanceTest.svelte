@@ -105,7 +105,9 @@
 
 <style>
   section {
-    width: 100%;
+    width: min(100%, 35rem);
+    margin: 0 auto;
+    padding: 0.5rem 1rem 1rem;
   }
 
   p {
@@ -124,10 +126,6 @@
 
   .buttons button {
     min-height: 3rem;
-  }
-
-  .buttons button:disabled {
-    opacity: 0.5;
   }
 
   pre {

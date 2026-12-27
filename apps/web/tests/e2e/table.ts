@@ -1,7 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 
-const tapStart = (page: Page) => page.getByRole('button', { name: 'Start' }).click();
+/** Starts the mode without players. */
+export const startCalling = (page: Page) =>
+  page.getByRole('button', { name: 'Just call scores' }).click();
+
+/** Taps two dice, for example "54". The buttons are in a panel, unless the camera doesn't work. */
+export async function enterDice(page: Page, faces: string) {
+  await page.getByRole('button', { name: 'Enter dice' }).click();
+  await pickDice(page, faces);
+}
+export async function pickDice(page: Page, faces: string) {
+  for (const face of faces) {
+    await page.getByRole('button', { name: `Die ${face}`, exact: true }).click();
+  }
+}
 
 /** Rendered by training/synthesize.py: a 1 at the top left and a 2 at the bottom right. */
 const PICTURE = readFileSync('tests/e2e/fixtures/mex.jpg').toString('base64');
@@ -15,7 +28,7 @@ export interface Scene {
 type Stage = { scene: Scene; calls: number };
 
 /** Replaces the camera by a video of a table that the test controls, and counts the shouts. */
-export async function open(page: Page, path = './', begin = tapStart) {
+export async function open(page: Page, path = './', begin = startCalling) {
   await page.addInitScript(
     ({ picture }) => {
       const stage: Stage = { scene: { one: null, two: false }, calls: 0 };
@@ -54,7 +67,9 @@ export async function open(page: Page, path = './', begin = tapStart) {
   );
   await page.goto(path);
   await begin(page);
-  await expect(page.getByRole('button', { name: 'Die 1' })).toBeVisible();
+  // The acceptance test has no step to aim the camera.
+  if (!path.includes('test')) await page.getByRole('button', { name: 'Ready' }).click();
+  await expect(page.getByRole('button', { name: 'Enter dice' })).toBeVisible();
   await expect(page.getByText('Loading the dice reader')).toBeHidden({ timeout: 30_000 });
 }
 

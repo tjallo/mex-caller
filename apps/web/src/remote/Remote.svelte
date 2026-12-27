@@ -8,13 +8,16 @@
   import { isSecret, keysOf } from '../lib/remote/secure';
   import { SignalSocket } from '../lib/remote/signal';
   import Table from '../play/Table.svelte';
+  import Cover from '../ui/Cover.svelte';
+  import Icon from '../ui/Icon.svelte';
+  import Picture from '../lib/camera/Picture.svelte';
 
   const { secret }: { secret: string } = $props();
 
   const MESSAGES: Record<RemoteStatus, string> = {
     connecting: 'Connecting…',
     waiting: 'The main phone is not there. Open mex-caller on it; this phone connects by itself.',
-    server: 'Connected through the server. The camera needs a direct connection.',
+    server: 'Connected through the server, without the camera',
     direct: 'Connected directly',
     full: `There are already ${MAX_REMOTES} remotes. Disconnect one and reload this page.`,
     version: 'The two phones have different versions of the app. Open it again on both.',
@@ -68,132 +71,72 @@
       void client?.request({ type: 'camera', on: false });
     }
   }
-
-  const play = (stream: MediaStream) => (video: HTMLVideoElement) => {
-    video.srcObject = stream;
-    void video.play().catch(() => {}); // the browser may wait for a tap
-  };
 </script>
 
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
-<main>
-  {#if isWrong}
+{#if view?.started && !isWrong}
+  <!-- While the connection is gone, the table may be out of date. -->
+  <main>
+    <Table
+      view={view.table}
+      names={view.names}
+      muted={view.muted}
+      onmute={(muted) => ask({ type: 'mute', muted })}
+      oncommand={ask}
+      status={isConnected ? MESSAGES[remote.status] : ''}
+      hasPicture={view.camera === 'you'}
+      isAway={!isConnected}
+    >
+      {#snippet notes()}
+        {#if !isConnected}<p class="note" role="alert">{MESSAGES[remote.status]}</p>{/if}
+        {#if problem}<p class="note" role="alert">{problem}</p>{/if}
+      {/snippet}
+      {#snippet top()}
+        {#if view.camera === 'you'}
+          <button
+            class="icon on"
+            aria-label="Hide the camera"
+            onclick={() => ask({ type: 'camera', on: false })}
+          >
+            <Icon name="camera" />
+          </button>
+        {:else if remote.status === 'direct'}
+          <button
+            class="icon"
+            aria-label="Show the camera"
+            onclick={() => ask({ type: 'camera', on: true })}
+          >
+            <Icon name="camera" />
+          </button>
+        {/if}
+      {/snippet}
+      {#snippet camera()}
+        {#if view.camera === 'you'}
+          {#if remote.stream}
+            <Picture stream={remote.stream} />
+          {:else}
+            <p>Waiting for the picture…</p>
+          {/if}
+        {/if}
+      {/snippet}
+    </Table>
+  </main>
+{:else}
+  <Cover>
     <h1>{APP_NAME}</h1>
-    <p role="alert">This link is not complete. Scan the QR code on the main phone again.</p>
-  {:else}
-    <p class={['status', remote.status]} aria-live="polite">{MESSAGES[remote.status]}</p>
-    {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-
-    {#if view?.started}
-      <!-- While the connection is gone, the table may be out of date. -->
-      <div class="table" inert={!isConnected}>
-        <Table
-          view={view.table}
-          names={view.names}
-          muted={view.muted}
-          onmute={(muted) => ask({ type: 'mute', muted })}
-          oncommand={ask}
-        >
-          {#snippet top()}
-            {#if view.camera === 'you'}
-              <button onclick={() => ask({ type: 'camera', on: false })}>Hide the camera</button>
-            {:else if remote.status === 'direct'}
-              <button onclick={() => ask({ type: 'camera', on: true })}>Show the camera</button>
-            {/if}
-          {/snippet}
-          {#snippet camera()}
-            {#if view.camera === 'you'}
-              {#if remote.stream}
-                <div class="view">
-                  <video {@attach play(remote.stream)} autoplay playsinline muted></video>
-                  <div class="area"></div>
-                </div>
-              {:else}
-                <p>Waiting for the picture…</p>
-              {/if}
-            {/if}
-          {/snippet}
-        </Table>
-      </div>
+    {#if isWrong}
+      <p role="alert">This link is not complete. Scan the QR code on the main phone again.</p>
     {:else if view && isConnected}
-      <h1>{APP_NAME}</h1>
-      <p>Connected. Now tap <strong>Start</strong> on the main phone.</p>
+      <p><strong>Connected.</strong> Now choose on the main phone how you want to play.</p>
+    {:else}
+      <p aria-live="polite">{MESSAGES[remote.status]}</p>
     {/if}
-  {/if}
-</main>
+  </Cover>
+{/if}
 
 <style>
-  main {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    box-sizing: border-box;
-    min-height: 100dvh;
-    max-width: 30rem;
-    margin: 0 auto;
-    padding: 1rem;
-    text-align: center;
-  }
-
-  p {
-    margin: 0;
-  }
-
-  .status {
-    font-size: 0.9rem;
-    opacity: 0.8;
-  }
-
-  .direct {
-    color: #8fd19e;
-  }
-
-  .problem {
-    color: #f4c542;
-  }
-
-  .table {
-    display: flex;
-    flex: 1;
-    width: 100%;
-  }
-
-  .table[inert] {
-    opacity: 0.4;
-  }
-
-  .view {
-    position: relative;
-    width: fit-content;
-    margin: 0 auto;
-    overflow: hidden;
-    border-radius: 1rem;
-  }
-
-  video {
-    display: block;
-    max-width: 100%;
-    max-height: 45dvh;
-  }
-
-  /* The throwing area, as on the main phone. */
-  .area {
-    position: absolute;
-    inset: 0;
-    aspect-ratio: 1;
-    max-width: 100%;
-    max-height: 100%;
-    margin: auto;
-    box-sizing: border-box;
-    outline: 3px solid #f4c542;
-    outline-offset: -3px;
-  }
-
-  @media (orientation: landscape) and (max-height: 40rem) {
-    main {
-      max-width: none;
-    }
+  .on {
+    color: var(--yellow);
   }
 </style>

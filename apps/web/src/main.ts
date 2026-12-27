@@ -4,6 +4,9 @@ import './app.css';
 const target = document.getElementById('app');
 if (!target) throw new Error('Missing #app element');
 
+// All at once, so nothing has to be fetched during a game.
+for (const font of document.fonts) void font.load().catch(() => {});
+
 // Hash routes work on any static server, under any path.
 const route = () => /^#\/(bench|test|remote\/[\w-]+)(?=\?|$)/.exec(location.hash)?.[1] ?? 'play';
 const opened = route();

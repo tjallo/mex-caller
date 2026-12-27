@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Player } from '../lib/game/engine';
+  import Icon from '../ui/Icon.svelte';
   import { MAX_NAME, MAX_PLAYERS } from '@mex-caller/protocol';
 
   interface Props {
@@ -41,103 +42,122 @@
   }
 </script>
 
-<h2>{title}</h2>
-<p>{hint}</p>
+<div class="players">
+  <h2>{title}</h2>
+  <p>{hint}</p>
 
-<ol>
-  {#each players as player, index (player.id)}
-    <li>
-      <span>{player.name}</span>
-      <button
-        aria-label="Move {player.name} up"
-        disabled={index === 0}
-        onclick={() => move(index, -1)}
-      >
-        ↑
-      </button>
-      <button
-        aria-label="Move {player.name} down"
-        disabled={index === players.length - 1}
-        onclick={() => move(index, 1)}
-      >
-        ↓
-      </button>
-      <button aria-label="Remove {player.name}" onclick={() => players.splice(index, 1)}>✕</button>
-    </li>
-  {/each}
-</ol>
+  <ol>
+    {#each players as player, index (player.id)}
+      <li>
+        <span>{player.name}</span>
+        <button
+          class="icon"
+          aria-label="Move {player.name} up"
+          disabled={index === 0}
+          onclick={() => move(index, -1)}
+        >
+          <Icon name="up" />
+        </button>
+        <button
+          class="icon"
+          aria-label="Move {player.name} down"
+          disabled={index === players.length - 1}
+          onclick={() => move(index, 1)}
+        >
+          <Icon name="down" />
+        </button>
+        <button
+          class="icon"
+          aria-label="Remove {player.name}"
+          onclick={() => players.splice(index, 1)}
+        >
+          <Icon name="cross" />
+        </button>
+      </li>
+    {/each}
+  </ol>
 
-<form onsubmit={add}>
-  <input
-    bind:value={name}
-    aria-label="Name"
-    placeholder="Name"
-    maxlength={MAX_NAME}
-    autocomplete="off"
-  />
-  <button disabled={!name.trim() || players.length >= MAX_PLAYERS}>Add</button>
-</form>
+  <form onsubmit={add}>
+    <input
+      bind:value={name}
+      aria-label="Name"
+      placeholder="Name"
+      maxlength={MAX_NAME}
+      autocomplete="off"
+    />
+    <button disabled={!name.trim() || players.length >= MAX_PLAYERS}>Add</button>
+  </form>
 
-<button class="go" disabled={players.length < 2} onclick={() => onready($state.snapshot(players))}>
-  {players.length < 2 ? 'Add at least two players' : action}
-</button>
-<button onclick={oncancel}>Back</button>
+  <button
+    class="big"
+    disabled={players.length < 2}
+    onclick={() => onready($state.snapshot(players))}
+  >
+    {players.length < 2 ? 'Add at least two players' : action}
+  </button>
+  <button class="link" onclick={oncancel}>Back</button>
+</div>
 
 <style>
-  h2,
+  .players {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: min(100%, 35rem);
+    height: 100dvh;
+    min-height: 28rem;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+
+  h2 {
+    font-size: 2.75rem;
+  }
+
   p {
-    margin: 0;
+    color: var(--dim);
   }
 
   ol {
-    display: grid;
-    gap: 0.5rem;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
 
-  li,
-  form {
+  li {
     display: flex;
-    gap: 0.5rem;
     align-items: center;
-    width: 100%;
+    gap: 0.25rem;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--line);
   }
 
   li span {
     flex: 1;
     overflow: hidden;
-    font-size: 1.25rem;
-    text-align: left;
+    font: 700 1.625rem/1.2 var(--display);
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  button {
-    min-width: 3rem;
-    min-height: 3rem;
-    padding: 0 1rem;
+  li button {
+    color: var(--dim);
   }
 
-  button:disabled {
-    opacity: 0.4;
+  form {
+    display: flex;
+    gap: 0.5rem;
   }
 
   input {
     flex: 1;
     min-width: 0;
     min-height: 3rem;
-    box-sizing: border-box;
-    padding: 0 1rem;
+    padding: 0 0.875rem;
     border: 0;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
+    background: var(--ink);
+    color: var(--dark);
     font: inherit;
-  }
-
-  .go {
-    width: 100%;
-    min-height: 4rem;
-    font-size: 1.5rem;
   }
 </style>

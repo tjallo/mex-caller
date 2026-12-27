@@ -10,7 +10,7 @@ A stand with a flexible arm works well. So does a shelf or a pile of books with 
 
 ## Aim the yellow square
 
-Everything outside the square is ignored. Choose a **lens** and **zoom** below the picture until:
+Everything outside the square is ignored. The app starts with a large picture to aim with. Later, tap the small picture to get it back. Choose a **lens** and **zoom** below it until:
 
 - the whole place where you throw is inside the square;
 - each die is about a tenth of the square wide.

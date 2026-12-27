@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BOTH, calls, open, show } from './table';
+import { BOTH, calls, open, pickDice, show, startCalling } from './table';
 
 test('calls a throw once, a kept die, and not a hand passing over', async ({ page }) => {
   await open(page);
@@ -30,9 +30,8 @@ test('keeps a correction until the next throw', async ({ page }) => {
   const status = page.getByRole('status').first();
   await show(page, BOTH);
   await page.getByRole('button', { name: 'MEX, tap to correct' }).click();
-  await expect(status).toContainText('Tap the first die');
-  await page.getByRole('button', { name: 'Die 5' }).click();
-  await page.getByRole('button', { name: 'Die 3' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Tap the first die');
+  await pickDice(page, '53');
   await expect(status).toContainText('53');
   await page.waitForTimeout(1500);
   await expect(status).toContainText('53');
@@ -71,13 +70,14 @@ test('the debug view shows what the model sees, and saves a picture', async ({ p
 
 test('muting stays on after a reload', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'Sound on' }).click();
+  await page.getByRole('button', { name: 'Mute' }).click();
   await show(page, BOTH);
   await expect(page.getByRole('status').first()).toContainText('MEX!');
   expect(await calls(page)).toBe(0);
   await page.reload();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('button', { name: 'Muted' })).toBeVisible();
+  await startCalling(page);
+  await page.getByRole('button', { name: 'Ready' }).click();
+  await expect(page.getByRole('button', { name: 'Mute', pressed: true })).toBeVisible();
 });
 
 test('the acceptance test counts calls, and survives a reload', async ({ page }) => {
@@ -93,7 +93,7 @@ test('the acceptance test counts calls, and survives a reload', async ({ page })
   await page.getByRole('button', { name: 'Copy results' }).click();
   await expect(panel).toContainText('right 1 of 1 throws');
   await page.reload();
-  await page.getByRole('button', { name: 'Start' }).click();
+  await startCalling(page);
   await expect(panel).toContainText('Throw 1 of 100: 1 right');
 });
 
@@ -108,4 +108,14 @@ test('the camera comes back after the phone took it away', async ({ page }) => {
   });
   await show(page, BOTH);
   await expect(page.getByRole('status').first()).toContainText('MEX!');
+});
+
+test('the first throw ends the aiming', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 780 });
+  await open(page);
+  await page.getByRole('button', { name: 'Aim the camera' }).click();
+  await expect(page.getByRole('button', { name: 'Ready' })).toBeVisible();
+  await show(page, BOTH);
+  await expect(page.getByRole('status').first()).toContainText('MEX!');
+  await expect(page.getByRole('button', { name: 'Ready' })).toBeHidden();
 });

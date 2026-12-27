@@ -7,7 +7,7 @@ At the end of this page, the app runs a whole game of Mexxen: turns, throws, the
 
    <img class="phone" src="/players.png" alt="The list of players with arrows to change the order">
 
-3. Tap **Let's play** and throw. The app shows whose turn it is, which throw it is and which die may stay on the table.
+3. Tap **Let's play**, aim the camera, and throw. The app shows whose turn it is, which throw it is and which die may stay on the table.
 
    <img class="phone" src="/game.png" alt="A game in which Bob has thrown 5-5 and the Knight drinks">
 
@@ -27,6 +27,7 @@ At the end of this page, the app runs a whole game of Mexxen: turns, throws, the
 
 - **Don't forget "I'm done".** Otherwise the next throw still counts for the same player. **Undo** takes back one step at a time.
 - **Correct a score** by tapping it. The game is corrected too, including the sips.
+- **Change players** and **End the game** are in the menu at the top right. Players can only change after a round.
 - **Closing the app is safe.** The start screen then shows **Continue the game**.
 - **A die that may not stay** gives a warning. The throw still counts, because you decide at the table.
 - The app only knows which die stayed on the table when the camera reads the throw. For dice that you tap in, it gives no warning.

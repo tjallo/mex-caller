@@ -1,19 +1,19 @@
-import { currentPlayer, mayKeep, throwsLeft, type GameState } from './engine.ts';
+import { currentPlayer, mayKeep, throwsLeft, type GameEvent, type GameState } from './engine.ts';
 
 export const sips = (count: number): string => `${count} ${count === 1 ? 'sip' : 'sips'}`;
 
 export const nameOf = (state: GameState, id: string | null): string =>
   state.players.find((player) => player.id === id)?.name ?? '';
 
-/** What the last action caused, one sentence each. */
-export function news(state: GameState): string[] {
-  return state.events.map((event) => {
+/** What the last action caused, one sentence each. By default everything. */
+export function news(state: GameState, events: readonly GameEvent[] = state.events): string[] {
+  return events.map((event) => {
     switch (event.type) {
       case 'drink': {
         const name = nameOf(state, event.playerId);
         const drinks = `drinks ${sips(event.sips)}`;
-        if (event.reason === 'knight') return `${name} is the Knight and ${drinks}`;
-        if (event.reason === 'goodbye') return `${name} is no longer the Knight and ${drinks}`;
+        if (event.reason === 'knight') return `${name}, the Knight, ${drinks}`;
+        if (event.reason === 'goodbye') return `${name}, no longer the Knight, ${drinks}`;
         if (event.reason === 'round') return `${name} loses and ${drinks}`;
         return `${name} ${drinks}`;
       }

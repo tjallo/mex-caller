@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickDice, startCalling } from './table';
 
 const start = async (page: Page) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Start' }).click();
+  await startCalling(page);
 };
 
 const isPlaying = (page: Page) =>
@@ -20,7 +21,7 @@ test('shows the camera with the throwing area as the largest square', async ({ p
   expect(area.width).toBeCloseTo(side, 0);
   expect(area.height).toBeCloseTo(side, 0);
   expect(area.x + area.width / 2).toBeCloseTo(video.x + video.width / 2, 0);
-  await expect(page.getByRole('button', { name: 'Die 6' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Ready' })).toBeInViewport();
 });
 
 test('switches lens, and asks for it again next time', async ({ page, browserName }) => {
@@ -42,7 +43,7 @@ test('switches lens, and asks for it again next time', async ({ page, browserNam
   await isPlaying(page);
   // The test browser gives the cameras new ids on every load, so only the request can be checked.
   await page.reload();
-  await page.getByRole('button', { name: 'Start' }).click();
+  await startCalling(page);
   await expect(page).toHaveTitle(new RegExp(`"deviceId":{"exact":"${wanted}"}`));
   await isPlaying(page); // that id is gone, so the main camera opens instead
 });
@@ -61,7 +62,7 @@ test('zooms, and remembers it', async ({ page }) => {
   await page.getByLabel('Zoom').fill('2.5');
   await expect(page).toHaveTitle('{"advanced":[{"zoom":2.5}]}');
   await page.reload();
-  await page.getByRole('button', { name: 'Start' }).click();
+  await startCalling(page);
   await expect(page.getByLabel('Zoom')).toHaveValue('2.5');
   await expect(page).toHaveTitle('{"advanced":[{"zoom":2.5}]}');
 });
@@ -73,8 +74,7 @@ test('explains a refused camera, and the dice buttons still work', async ({ page
   });
   await start(page);
   await expect(page.getByRole('alert')).toContainText('not allowed');
-  await page.getByRole('button', { name: 'Die 2' }).click();
-  await page.getByRole('button', { name: 'Die 1' }).click();
+  await pickDice(page, '21');
   await expect(page.getByRole('status')).toContainText('MEX!');
 });
 
@@ -89,5 +89,17 @@ test('stops the camera while the page is hidden', async ({ page }) => {
   await setVisibility('hidden');
   await expect(page.locator('video')).toHaveCount(0);
   await setVisibility('visible');
+  await isPlaying(page);
+});
+
+test('aims the camera again without stopping it', async ({ page }) => {
+  await start(page);
+  await isPlaying(page);
+  await page.locator('video').evaluate((video) => (video.dataset.first = 'yes'));
+  await page.getByRole('button', { name: 'Ready' }).click();
+  await expect(page.getByRole('button', { name: 'Ready' })).toBeHidden();
+  await page.getByRole('button', { name: 'Aim the camera' }).click();
+  await expect(page.getByRole('heading', { name: 'Aim the camera' })).toBeVisible();
+  await expect(page.locator('video')).toHaveAttribute('data-first', 'yes');
   await isPlaying(page);
 });

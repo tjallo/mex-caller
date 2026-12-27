@@ -49,7 +49,9 @@
 
 <style>
   section {
-    width: 100%;
+    width: min(100%, 35rem);
+    margin: 0 auto;
+    padding: 0.5rem 1rem 1rem;
     font-size: 0.9rem;
   }
 
@@ -63,9 +65,5 @@
   dd {
     margin: 0;
     font-variant-numeric: tabular-nums;
-  }
-
-  button {
-    padding: 0.75rem 1rem;
   }
 </style>

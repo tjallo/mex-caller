@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { enterDice, startCalling } from './table';
 import { CALL_KEYS, FACES, score } from '../../src/lib/scoring/score';
 
 /** Cheap fingerprint of a clip's bytes; the same code runs in the page. */
@@ -46,15 +47,16 @@ const recorded = (page: Page) =>
     return { played, contextState: context?.state };
   });
 
-async function throwDice(page: Page, a: number, b: number) {
-  await page.getByRole('button', { name: `Die ${a}` }).click();
-  await page.getByRole('button', { name: `Die ${b}` }).click();
-}
+const throwDice = (page: Page, a: number, b: number) => enterDice(page, `${a}${b}`);
+const start = async (page: Page) => {
+  await startCalling(page);
+  await page.getByRole('button', { name: 'Ready' }).click();
+};
 
 test.beforeEach(async ({ page }) => {
   await recordPlayback(page);
   await page.goto('./');
-  await page.getByRole('button', { name: 'Start' }).click();
+  await start(page);
 });
 
 test('picking 2 and 1 shows MEX! and plays its clip', async ({ page }) => {
@@ -67,7 +69,7 @@ test('picking 2 and 1 shows MEX! and plays its clip', async ({ page }) => {
 });
 
 test('all 21 calls play their own clip, without network requests', async ({ page }) => {
-  await expect(page.getByRole('button', { name: 'Die 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enter dice' })).toBeVisible();
   await expect(page.getByText('Loading the dice reader')).toBeHidden({ timeout: 30_000 });
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
@@ -90,7 +92,7 @@ test('the app still starts when the audio output never responds', async ({ page 
     AudioContext.prototype.resume = () => new Promise<void>(() => {});
   });
   await page.reload();
-  await page.getByRole('button', { name: 'Start' }).click();
+  await start(page);
 
   await throwDice(page, 5, 4);
 

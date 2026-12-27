@@ -1,12 +1,19 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { Player } from '../lib/game/engine';
-  import { FACES, score, type Face } from '../lib/scoring/score';
   import type { Command, TableView } from '@mex-caller/protocol';
-  import GamePanel from './GamePanel.svelte';
+  import { canBeStuck, canChangePlayers, canStop, currentPlayer } from '../lib/game/engine';
+  import type { GameState, Player } from '../lib/game/engine';
+  import { keepsScore } from '../lib/game/scoreboard';
+  import type { Face } from '../lib/scoring/score';
+  import Icon from '../ui/Icon.svelte';
+  import Sheet from '../ui/Sheet.svelte';
+  import BigDisplay from './BigDisplay.svelte';
+  import DicePad from './DicePad.svelte';
   import Players from './Players.svelte';
+  import Standings from './Standings.svelte';
+  import TurnStrip from './TurnStrip.svelte';
 
-  /** The score, the game and the dice buttons. The same on the main phone and on a remote. */
+  /** The scoreboard with all buttons. The same on the main phone and on a remote. */
   interface Props {
     view: TableView;
     /** The names of last time, for a new game. */
@@ -16,296 +23,495 @@
     oncommand: (command: Command) => void;
     /** Leaves out what the acceptance test doesn't need. */
     onlyCalls?: boolean;
+    /** This phone reads the dice too, so the screen moves less. */
+    isMain?: boolean;
+    /** Shows the dice buttons all the time, because no camera reads the dice. */
+    needsPad?: boolean;
+    /** The connection is gone, so nothing can be tapped. */
+    isAway?: boolean;
+    /** How a remote is connected. */
+    status?: string;
+    /** What the user has to know, above everything else. */
+    notes?: Snippet;
     /** More buttons at the top. */
     top?: Snippet;
-    camera?: Snippet;
+    /** Stays in the page while `aiming` changes, so the camera keeps running. */
+    camera: Snippet;
+    hasPicture: boolean;
+    /** Shows only the camera, large, between these two parts. */
+    aiming?: { heading: Snippet; buttons: Snippet } | null;
   }
-  const { view, names, muted, onmute, oncommand, onlyCalls = false, top, camera }: Props = $props();
+  const {
+    view,
+    names,
+    muted,
+    onmute,
+    oncommand,
+    onlyCalls = false,
+    isMain = false,
+    needsPad = false,
+    isAway = false,
+    status = '',
+    notes,
+    top,
+    camera,
+    hasPicture,
+    aiming = null,
+  }: Props = $props();
 
-  const PIPS = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-  const LABELS = { mex: 'Mex', double: 'Double', normal: '', stuck: 'Stuck', point: 'Point' };
+  const game = $derived(view.game);
+  const isBlocked = $derived(view.editor !== null);
 
-  const board = $derived(view.board);
-  const result = $derived(board.faces && score(...board.faces));
+  let isScoreKept = $state(true);
+  let before: GameState | null = null;
+  $effect.pre(() => {
+    if (view.game === before) return;
+    isScoreKept = !view.game || keepsScore(before, view.game, isScoreKept);
+    before = view.game;
+  });
+  const isNamed = $derived(
+    !!game && !game.turn.dice && !(isScoreKept && game.results.length > 0 && view.board.faces),
+  );
 
   interface Picking {
     first: Face | null;
     /** The dice replace the last throw. */
     correcting: boolean;
+    /** Picked in the panel, and not with the buttons that are always there. */
+    inPanel: boolean;
     rev: number;
   }
   /** Picking dice by hand. It ends when something else changes the table, like a new throw. */
   let picking = $state.raw<Picking | null>(null);
   const picked = $derived(picking?.rev === view.rev ? picking : null);
 
-  let isSettingUp = $state(false);
-  const isBlocked = $derived(view.editor !== null);
-
-  function pick(face: Face) {
-    if (!picked?.first) {
-      picking = { first: face, correcting: picked?.correcting ?? false, rev: view.rev };
+  const startPicking = (correcting: boolean) => {
+    picking = { first: null, correcting, inPanel: true, rev: view.rev };
+  };
+  function pick(face: Face, inPanel: boolean) {
+    const { first = null, correcting = false } = picked ?? {};
+    if (first === null) {
+      picking = { first: face, correcting, inPanel, rev: view.rev };
       return;
     }
-    const { first, correcting } = picked;
     picking = null;
     oncommand({ type: 'dice', faces: [first, face], correcting });
   }
-  const startPicking = (correcting: boolean) => {
-    picking = { first: null, correcting, rev: view.rev };
-  };
 
+  let isSettingUp = $state(false);
   const playersOf = (): Player[] => names.map((name, index) => ({ id: `last-${index}`, name }));
   function startGame(players: Player[]) {
     isSettingUp = false;
     oncommand({ type: 'startGame', players });
   }
+
+  let menu = $state<'open' | 'ending' | null>(null);
+  /** Closes the menu, and does what was chosen. */
+  function choose(command: Command) {
+    menu = null;
+    oncommand(command);
+  }
 </script>
 
-<div class={['play', (view.game || isSettingUp) && 'game']}>
-  <div class="top">
-    {@render top?.()}
-    {#if !view.game && !isSettingUp && !onlyCalls}
-      <button onclick={() => (isSettingUp = true)}>Play a game</button>
-    {/if}
-    <button class="mute" aria-pressed={muted} onclick={() => onmute(!muted)}>
-      {muted ? '🔇 Muted' : '🔊 Sound on'}
-    </button>
-  </div>
-
-  <div class="display" role="status">
-    {#if picked}
-      <span class="score">{picked.first ? PIPS[picked.first - 1] : ''} ?</span>
-      <span class="label">{picked.first ? 'Tap the second die' : 'Tap the first die'}</span>
-    {:else if board.notice === 'tooManyDice'}
-      <span class="label">I see more than two dice</span>
-    {:else if board.notice === 'unsure'}
-      <button class="score" disabled={isBlocked} onclick={() => startPicking(false)}>?</button>
-      <span class="label">I can't read this. Tap the dice below</span>
-    {:else if result}
-      <button
-        class={['score', result.kind === 'mex' && 'mex']}
-        aria-label="{result.kind === 'mex' ? 'MEX' : result.key}, tap to correct"
-        disabled={isBlocked}
-        onclick={() => startPicking(true)}
-      >
-        {result.kind === 'mex' ? 'MEX!' : result.key}
-      </button>
-      <span class="label">{LABELS[result.kind]}</span>
-      <small>Wrong? Tap the score</small>
+<div class={['screen', { short: onlyCalls }]}>
+  {@render notes?.()}
+  <div
+    class={['play', { aiming, caller: !game, alone: !game && !hasPicture }]}
+    role={game ? 'region' : undefined}
+    aria-label={game ? 'Game' : undefined}
+    inert={isAway}
+  >
+    {#if aiming}
+      {@render aiming.heading()}
     {:else}
-      <span class="label">Throw the dice, or tap them below</span>
-    {/if}
-  </div>
-
-  {#if view.game}
-    <div class="panel">
-      {#if view.editor === 'you'}
-        <Players
-          title="Change the players"
-          hint="In the order in which you sit. The loser of the last round still starts."
-          players={view.game.players}
-          action="Save"
-          onready={(players) => oncommand({ type: 'savePlayers', players })}
-          oncancel={() => oncommand({ type: 'cancelEdit' })}
-        />
-      {:else if view.editor === 'other'}
-        <p>
-          Someone is changing the players on another phone. Until that is done, throws don't count.
-        </p>
-        <button class="other" onclick={() => oncommand({ type: 'cancelEdit' })}>
-          Stop that and go on
+      <header>
+        <div class="title">
+          {#if game}
+            Round {game.round}{#if game.mexes}, {game.mexes}
+              {game.mexes === 1 ? 'mex' : 'mexes'}{/if}
+          {:else}
+            Calling scores
+          {/if}
+          {#if status}<small aria-live="polite">{status}</small>{/if}
+        </div>
+        {@render top?.()}
+        <button
+          class={['icon', { on: muted }]}
+          aria-label="Mute"
+          aria-pressed={muted}
+          onclick={() => onmute(!muted)}
+        >
+          <Icon name={muted ? 'muted' : 'sound'} />
         </button>
-      {:else}
-        <GamePanel
-          game={view.game}
-          canUndo={view.canUndo}
-          onaction={(action) => oncommand({ type: 'action', action })}
-          onundo={() => oncommand({ type: 'undo' })}
-          onplayers={() => oncommand({ type: 'edit' })}
-          onend={() => oncommand({ type: 'endGame' })}
-        />
-      {/if}
-    </div>
-  {:else if isSettingUp}
-    <div class="panel">
-      <Players
-        title="Who is playing?"
-        players={playersOf()}
-        action="Let's play"
-        onready={startGame}
-        oncancel={() => (isSettingUp = false)}
-      />
-    </div>
-  {/if}
+        {#if game}
+          <button class="icon" aria-label="Menu" onclick={() => (menu = 'open')}>
+            <Icon name="menu" />
+          </button>
+        {/if}
+      </header>
 
-  <div class="camera">{@render camera?.()}</div>
+      <BigDisplay {view} {isNamed} isCalm={isMain} disabled={isBlocked} ontap={startPicking} />
+      {#if game}<TurnStrip {game} {isNamed} />{/if}
+    {/if}
 
-  <div class="pad">
-    {#each FACES as face (face)}
-      <button aria-label="Die {face}" disabled={isBlocked} onclick={() => pick(face)}>
-        {PIPS[face - 1]}
-      </button>
-    {/each}
+    <div class={['middle', { padded: needsPad }]} hidden={!game && !hasPicture}>
+      <div class="picture" hidden={!hasPicture}>{@render camera()}</div>
+      {#if game && !aiming}<Standings {game} />{/if}
+    </div>
+
+    {#if aiming}
+      {@render aiming.buttons()}
+    {:else}
+      <div class="actions">
+        {#if view.editor === 'other'}
+          <p>
+            Someone is changing the players on another phone. Until that is done, throws don't
+            count.
+          </p>
+          <button class="big" onclick={() => oncommand({ type: 'cancelEdit' })}>
+            Stop that and go on
+          </button>
+        {:else if game?.phase === 'pointing'}
+          <div class="targets">
+            {#each game.players.filter((each) => each.id !== currentPlayer(game).id) as target (target.id)}
+              <button
+                class="big"
+                onclick={() =>
+                  oncommand({ type: 'action', action: { type: 'point', targetId: target.id } })}
+              >
+                {target.name}
+              </button>
+            {/each}
+          </div>
+        {:else if game?.phase === 'roundOver'}
+          <button
+            class="big"
+            onclick={() => oncommand({ type: 'action', action: { type: 'nextRound' } })}
+          >
+            Next round
+          </button>
+        {:else if game}
+          <div class="row">
+            {#if canBeStuck(game)}
+              <button
+                class="big danger"
+                onclick={() => oncommand({ type: 'action', action: { type: 'stuck' } })}
+              >
+                Stuck!
+              </button>
+            {/if}
+            <button
+              class="big"
+              disabled={!canStop(game)}
+              onclick={() => oncommand({ type: 'action', action: { type: 'done' } })}
+            >
+              I'm done
+            </button>
+          </div>
+        {/if}
+
+        {#if needsPad}
+          <p class="spoken" aria-live="polite">
+            {picked?.first ? 'Now the second die' : 'Tap two dice'}
+          </p>
+          <DicePad
+            first={picked?.inPanel ? null : (picked?.first ?? null)}
+            disabled={isBlocked}
+            onpick={(face) => pick(face, false)}
+          />
+        {/if}
+
+        <div class="row small">
+          {#if game}
+            <button
+              disabled={!view.canUndo || isBlocked}
+              onclick={() => oncommand({ type: 'undo' })}
+            >
+              <Icon name="undo" />Undo
+            </button>
+          {/if}
+          {#if !needsPad}
+            <button disabled={isBlocked} onclick={() => startPicking(false)}>Enter dice</button>
+          {/if}
+          {#if !game && !onlyCalls}
+            <button onclick={() => (isSettingUp = true)}>Play a game</button>
+          {/if}
+        </div>
+      </div>
+    {/if}
   </div>
 </div>
 
+<!-- A panel would hide that the connection is gone. -->
+{#if picked?.inPanel && !isAway}
+  <Sheet label="Enter dice" onclose={() => (picking = null)}>
+    <h2 aria-live="polite">{picked.first ? 'Now the second die' : 'Tap the first die'}</h2>
+    {#if game && view.board.faces}
+      <div class="choices">
+        {#each [false, true] as correcting (correcting)}
+          <button
+            aria-pressed={picked.correcting === correcting}
+            onclick={() => (picking = { ...picked, correcting })}
+          >
+            {correcting ? 'Correct the last throw' : 'New throw'}
+          </button>
+        {/each}
+      </div>
+    {/if}
+    <DicePad first={picked.first} onpick={(face) => pick(face, true)} />
+    <button class="link" onclick={() => (picking = null)}>Cancel</button>
+  </Sheet>
+{/if}
+
+{#if game && menu && !isAway}
+  <Sheet label="Menu" onclose={() => (menu = null)}>
+    <h2>Menu</h2>
+    <button
+      disabled={!canChangePlayers(game) || isBlocked}
+      onclick={() => choose({ type: 'edit' })}
+    >
+      Change players
+    </button>
+    {#if !canChangePlayers(game)}
+      <p>You can change the players when the round is over.</p>
+    {/if}
+    {#if menu === 'ending'}
+      <div class="row">
+        <button class="danger" onclick={() => choose({ type: 'endGame' })}>
+          Yes, end the game
+        </button>
+        <button onclick={() => (menu = null)}>No</button>
+      </div>
+    {:else}
+      <button disabled={isBlocked} onclick={() => (menu = 'ending')}>End the game</button>
+    {/if}
+    <button class="link" onclick={() => (menu = null)}>Close</button>
+  </Sheet>
+{/if}
+
+{#if game && view.editor === 'you' && !isAway}
+  <Sheet label="Change the players" full onclose={() => oncommand({ type: 'cancelEdit' })}>
+    <Players
+      title="Change the players"
+      hint="In the order in which you sit. The loser of the last round still starts."
+      players={game.players}
+      action="Save"
+      onready={(players) => oncommand({ type: 'savePlayers', players })}
+      oncancel={() => oncommand({ type: 'cancelEdit' })}
+    />
+  </Sheet>
+{:else if !game && isSettingUp}
+  <Sheet label="Who is playing?" full onclose={() => (isSettingUp = false)}>
+    <Players
+      title="Who is playing?"
+      players={playersOf()}
+      action="Let's play"
+      onready={startGame}
+      oncancel={() => (isSettingUp = false)}
+    />
+  </Sheet>
+{/if}
+
 <style>
+  .screen {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    /* A phone on its side is too low for everything, so there the page scrolls. */
+    min-height: 32rem;
+  }
+
+  /* Leaves room for the panel of the acceptance test. */
+  .short {
+    height: 64dvh;
+    min-height: 24rem;
+  }
+
   .play {
-    --camera-height: 32dvh;
     display: grid;
     flex: 1;
     grid-template:
-      'mute' auto
-      'display' 1fr
-      'camera' auto
-      'pad' auto / minmax(0, 1fr);
-    gap: 0.75rem;
-    width: 100%;
+      'header' auto
+      'display' minmax(0, 1fr)
+      'drinks' auto
+      'turn' auto
+      'middle' auto
+      'actions' auto / minmax(0, 1fr);
+    min-height: 0;
   }
 
-  .game {
-    --camera-height: 22dvh;
-    grid-template:
-      'mute' auto
-      'display' 1fr
-      'panel' auto
-      'camera' auto
-      'pad' auto / minmax(0, 1fr);
-  }
-
-  .panel {
-    display: grid;
-    grid-area: panel;
-    gap: 0.75rem;
-  }
-
-  .panel p {
-    margin: 0;
-  }
-
-  .game .display {
-    min-height: 7rem;
-  }
-
-  .game .score {
-    font-size: min(36vw, 20dvh);
-  }
-
-  .game .mex {
-    font-size: min(28vw, 20dvh);
-  }
-
-  .top {
-    display: flex;
-    flex-wrap: wrap;
-    grid-area: mute;
-    gap: 0.5rem;
-    justify-content: end;
-  }
-
-  .top :global(button) {
-    min-height: 2.75rem;
-    padding: 0 1rem;
-  }
-
-  .other {
-    min-height: 3rem;
-    padding: 0 1rem;
-  }
-
-  button:disabled {
+  .play[inert] {
     opacity: 0.4;
   }
 
-  .mute[aria-pressed='true'] {
-    background: #f4c542;
-  }
-
-  .camera {
-    display: grid;
-    grid-area: camera;
-    gap: 0.5rem;
-  }
-
-  .display {
+  .play.aiming {
     display: flex;
-    grid-area: display;
     flex-direction: column;
+    gap: 0.625rem;
+    width: min(100%, 35rem);
+    margin: 0 auto;
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  header {
+    display: flex;
+    grid-area: header;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0 0.25rem 0 1rem;
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--dim);
+    font-weight: 600;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    display: block;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  .on {
+    color: var(--yellow);
+  }
+
+  .middle {
+    display: flex;
+    grid-area: middle;
+    gap: 0.75rem;
+    height: clamp(6.75rem, 22dvh, 13rem);
+    padding: 0.625rem 1rem 0;
+  }
+
+  .picture {
+    position: relative;
+    flex: none;
+    height: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 0.375rem;
+  }
+
+  .caller .middle {
+    height: 38dvh;
+    justify-content: center;
+  }
+
+  .short .caller .middle {
+    height: 26dvh;
+  }
+
+  .caller .picture,
+  .aiming .picture {
+    flex: 1;
+    max-width: 35rem;
+    aspect-ratio: auto;
+  }
+
+  .aiming .middle {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .actions {
+    display: grid;
+    grid-area: actions;
+    gap: 0.5rem;
+    align-content: end;
+    padding: 0.625rem 1rem 0.875rem;
+  }
+
+  .small button {
+    display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 9rem;
-  }
-
-  .score {
-    font-size: min(46vw, 36dvh, 15rem);
-    font-weight: 800;
-    line-height: 1.1;
-  }
-
-  .mex {
-    font-size: min(32vw, 36dvh, 10rem);
-  }
-
-  button.score {
-    padding: 0 1rem;
-    background: none;
-    color: inherit;
-  }
-
-  .label {
-    min-height: 2rem;
-    font-size: 1.5rem;
-  }
-
-  .pad {
-    display: grid;
-    grid-area: pad;
-    grid-template-columns: repeat(6, 1fr);
     gap: 0.5rem;
-    width: 100%;
   }
 
-  .pad button {
-    aspect-ratio: 1;
-    font-size: min(12vw, 4rem);
-    line-height: 1;
+  .targets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    gap: 0.5rem;
+    max-height: 24dvh;
+    overflow-y: auto;
   }
 
-  @media (orientation: landscape) and (max-height: 40rem) {
-    .play {
-      --camera-height: 60dvh;
+  .targets button {
+    overflow: hidden;
+    padding: 0 0.5rem;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-height: 42rem) and (max-width: 47.49rem) {
+    .middle.padded {
+      height: 5.25rem;
+    }
+  }
+
+  /* A scoreboard on a laptop or tablet. */
+  @media (min-width: 760px) and (min-height: 480px) {
+    .play:not(.aiming) {
       grid-template:
-        'mute camera' auto
-        'display camera' 1fr
-        'pad camera' auto / minmax(0, 1fr) minmax(0, 1fr);
+        'header header' auto
+        'display middle' minmax(0, 1fr)
+        'drinks middle' auto
+        'turn actions' auto / minmax(0, 1.75fr) minmax(18rem, 1fr);
     }
 
-    .game {
+    .play.alone:not(.aiming) {
       grid-template:
-        'mute panel' auto
-        'display panel' 1fr
-        'camera panel' auto
-        'pad panel' auto / minmax(0, 1fr) minmax(0, 1fr);
+        'header' auto
+        'display' minmax(0, 1fr)
+        'actions' auto / minmax(0, 1fr);
     }
 
-    .top {
+    .alone .actions {
+      justify-self: center;
+      width: min(100%, 35rem);
+    }
+
+    header {
+      min-height: 3.5rem;
+      padding: 0 0.75rem 0 1.5rem;
+      font-size: 1.25rem;
+    }
+
+    .play:not(.aiming) .middle {
+      flex-direction: column;
       justify-content: start;
-    }
-
-    .display {
+      height: auto;
       min-height: 0;
+      padding: 0 1.25rem 0.75rem;
     }
 
-    .score {
-      font-size: min(23vw, 45dvh);
+    .play:not(.aiming) .picture {
+      flex: none;
+      width: 100%;
+      height: 32dvh;
+      aspect-ratio: auto;
     }
 
-    .mex {
-      font-size: min(16vw, 45dvh);
-    }
-
-    .pad button {
-      font-size: min(6vw, 4rem);
+    .actions {
+      padding: 0.75rem 1.25rem 1.25rem;
     }
   }
 </style>
