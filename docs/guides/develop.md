@@ -52,6 +52,7 @@ To try a remote on your computer, run `npm run dev:server` in a second terminal.
 | `apps/server`               | Passes messages between phones                                             |
 | `packages/protocol`         | Every message between phones and server, as [Zod](https://zod.dev) schemas |
 | `apps/web/src/play`         | The screens                                                                |
+| `apps/web/src/ui`           | Fonts, icons, dice and panels that the screens share                       |
 | `training`                  | Python scripts for the data and the [training](./train-a-model)            |
 | `docs`                      | This site                                                                  |
 

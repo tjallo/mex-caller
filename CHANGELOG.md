@@ -4,6 +4,22 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+### Added
+
+- A remote is now a real scoreboard: on a tablet or laptop it fills the screen, to be read from across the room.
+- A step to aim the camera, with a large picture. It closes by itself on the first throw. Tap the small picture to aim again.
+- A red banner says who drinks, and the round ends with the loser in large letters.
+
+### Changed
+
+- A new design for all screens, in the style of a darts scoreboard. On a phone held upright, nothing scrolls out of view during play.
+- The start screen offers **Just call scores** (it was "Start") and **Play a game**.
+- The dice buttons are behind **Enter dice**, or a tap on the score. Without a camera they are always there.
+- **Change players** and **End the game** are in the menu.
+- The players are listed in the order in which they throw this round.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

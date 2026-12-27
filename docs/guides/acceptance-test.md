@@ -3,7 +3,7 @@
 At the end of this page, you know how many of 100 real throws the app calls correctly with your phone, dice and table. The target is 95.
 
 1. [Set up the phone](./set-up-the-phone) as you would for a game.
-2. Open [mex.tjalle.nl/#/test](https://mex.tjalle.nl/#/test) and tap **Start**.
+2. Open [mex.tjalle.nl/#/test](https://mex.tjalle.nl/#/test) and tap **Just call scores**.
 3. Throw. Every call counts as right by itself, so you only tap when something goes wrong:
 
    | Button             | When                                           |

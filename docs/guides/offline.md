@@ -6,7 +6,7 @@ At the end of this page, the app works in flight mode.
 2. Wait until the start screen shows **works without internet**.
 3. Optional: choose **Add to Home screen** in the menu of Chrome. The app then opens like any other app.
 
-Try it: switch on flight mode, open the app and tap **Start**.
+Try it: switch on flight mode, open the app and tap **Just call scores**.
 
 Connecting a [remote](../start/remote-control) does need internet. Once the phones are connected directly, they stay connected without it.
 

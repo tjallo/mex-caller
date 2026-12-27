@@ -1,17 +1,24 @@
 # Use a remote control
 
-At the end of this page, the main phone stands above the table, and another phone shows and controls everything.
+At the end of this page, the main phone stands above the table, and another phone, tablet or laptop shows and controls everything.
 
-1. On the main phone, open the app and tap **Connect a remote**. This needs internet.
-2. Scan the QR code with the camera of the other phone, and open the link. Nothing has to be installed.
-3. Tap **Done** and then **Start** on the main phone, and allow the camera.
-4. On the remote, tap **Show the camera** and aim the main phone until the dice lie in the yellow square.
+1. On the main phone, open the app, choose how you want to play, and allow the camera.
+2. Tap **Connect a remote**. This needs internet.
+3. Scan the QR code with the camera of the other phone, and open the link. Nothing has to be installed. For a laptop, use **Copy the link**.
+4. Tap **Done** and then **Ready** on the main phone.
+5. On the remote, tap the camera at the top and aim the main phone until the dice lie in the yellow square.
 
 You don't have to touch the main phone after that. On the remote you can start a game, tap dice, correct a score, undo, mute and change the players. Up to four phones can connect with the same QR code. The main phone shouts; the remotes are silent.
 
+## As a scoreboard
+
+On a tablet or laptop, the score, the turn and the players fill the whole screen. Put it where everybody can see it.
+
+![A laptop shows 500 in large letters, who drinks, whose turn it is and the scores of all players](/scoreboard.png)
+
 ## Changing the players
 
-After a round, tap **Change players**. Until you save, throws and taps on other phones don't count. Forgot about it? Any phone can tap **Stop that and go on**.
+After a round, open the menu and tap **Change players**. Until you save, throws and taps on other phones don't count. Forgot about it? Any phone can tap **Stop that and go on**.
 
 ## When it doesn't connect
 
@@ -28,4 +35,4 @@ For a direct connection, put both phones on the **same Wi-Fi**. The Wi-Fi of a p
 
 ## Stopping
 
-Tap **📱 1 connected** on the main phone, and then **Disconnect all**. Anyone with the QR code can control the game until you do. See also [privacy](../reference/privacy#with-a-remote).
+Tap the yellow phone at the top of the main phone, and then **Disconnect all**. Anyone with the QR code can control the game until you do. See also [privacy](../reference/privacy#with-a-remote).
