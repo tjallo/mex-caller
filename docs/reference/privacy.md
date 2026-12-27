@@ -13,6 +13,8 @@ The browser stores these for the app: the app itself, your choice of lens, zoom,
 
 A picture is only saved when you tap **Save this picture on my phone** in the [debug view](./screens#debug-view). It goes to the downloads folder of your phone.
 
+The picture of **Share as a picture** holds the names and sips of the players. It is made on your phone, and only goes where you send it.
+
 ## With a remote
 
 A phone can only connect with the secret in the QR code.

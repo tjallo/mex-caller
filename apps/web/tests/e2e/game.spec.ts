@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { BOTH, calls, enterDice as dice, open, pickDice, show } from './table';
 
@@ -83,4 +84,39 @@ test('counts throws of the camera, and not again after a reload', async ({ page 
   await expect(game).toBeHidden();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Play a game' })).toBeVisible();
+});
+
+test('shows who drank what, shares it as a picture and starts a rematch', async ({ page }) => {
+  // Without a share menu, the picture is saved.
+  await page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, 'canShare'));
+  await open(page, './', setUp);
+  const game = page.getByRole('region', { name: 'Game' });
+  const overview = page.getByRole('dialog', { name: 'Overview' });
+
+  await tap(page, 'Menu');
+  await expect(page.getByRole('button', { name: 'Who drank what?' })).toBeDisabled();
+  await tap(page, 'Close');
+  // Anna throws mex, so everybody has one throw. Bob is stuck and drinks 2.
+  await dice(page, '21');
+  await dice(page, '32');
+  await dice(page, '65');
+  await tap(page, 'Menu', 'Who drank what?');
+  await expect(overview.getByRole('listitem').first()).toHaveText('Bob2 sips');
+  await expect(overview).toContainText('Most mexes');
+  await tap(page, 'Close');
+  await expect(overview).toBeHidden();
+
+  await tap(page, 'Menu', 'End the game', 'Yes, end the game');
+  await expect(overview).toContainText('1 round');
+  await expect(overview).toContainText('Bob, 2 sips in round 1');
+  const saved = page.waitForEvent('download');
+  await tap(page, 'Share as a picture');
+  const picture = readFileSync(await (await saved).path());
+  expect(picture.subarray(1, 4).toString()).toBe('PNG');
+  expect(picture.length).toBeGreaterThan(10_000);
+
+  await tap(page, 'Rematch');
+  await expect(overview).toBeHidden();
+  await expect(game).toContainText('Bob, throw 1 of 3');
+  await expect(game).toContainText('Round 1');
 });

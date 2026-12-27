@@ -82,6 +82,22 @@ describe('a game', () => {
     expect(run(started, done)).toBe(started);
     expect(run(started, { type: 'endGame' }).game).toBeNull();
   });
+
+  it('shows an overview of a game that ended, until it is closed or a rematch starts', () => {
+    const ended = run(roundOver, { type: 'endGame' });
+    const { overview } = viewOf(ended, 'remote');
+    expect(overview?.rounds).toBe(1);
+    expect(overview?.players[0]?.name).toBe('Bob');
+    expect(tap(ended, dice(6, 5), MAIN)).toMatchObject({ call: '65', table: { overview } });
+    const closed = run(ended, { type: 'closeOverview' });
+    expect(closed.overview).toBeNull();
+    expect(run(closed, { type: 'closeOverview' })).toBe(closed);
+    const rematch = run(ended, { type: 'startGame', players: [...(overview?.players ?? [])] });
+    expect(rematch.overview).toBeNull();
+    expect(rematch.game?.state).toMatchObject({ round: 1, starterId: overview?.players[0]?.id });
+    // Nothing happened yet, so there is nothing to show.
+    expect(run(started, { type: 'endGame' }).overview).toBeNull();
+  });
 });
 
 describe('changing the players', () => {

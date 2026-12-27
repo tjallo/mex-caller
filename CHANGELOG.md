@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
+### Added
+
+- **Who drank what?** When a game ends, every phone shows the sips of each player, the most mexes, the longest Knight and the worst round. During a game it is in the menu.
+- Share that overview as a picture.
+- **Rematch** starts again with the same players. The last loser begins.
+- A **Licences** page, linked from the start screen, with everything in the app that others made and a link to the source code.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added

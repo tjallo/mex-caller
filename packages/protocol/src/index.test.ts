@@ -22,6 +22,7 @@ const requests: Request[] = [
   { type: 'savePlayers', players },
   { type: 'undo' },
   { type: 'endGame' },
+  { type: 'closeOverview' },
   { type: 'edit' },
   { type: 'cancelEdit' },
   { type: 'mute', muted: true },

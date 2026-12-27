@@ -31,7 +31,9 @@ const commands = [
   z.object({ type: z.literal('action'), action: TapAction }),
   z.object({ type: z.literal('undo') }),
   z.object({ type: z.literal('startGame'), players: Players }),
+  /** Shows the overview on every phone. A rematch is `startGame` with its players. */
   z.object({ type: z.literal('endGame') }),
+  z.object({ type: z.literal('closeOverview') }),
   /** Starts changing the players. Everything else then waits. */
   z.object({ type: z.literal('edit') }),
   z.object({ type: z.literal('savePlayers'), players: Players }),
@@ -74,6 +76,23 @@ const GameEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('turnOver'), playerId: z.string(), score: Score }),
 ]);
 
+const Tally = z.object({
+  players: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        sips: z.number(),
+        mexes: z.number(),
+        knightTurns: z.number(),
+      }),
+    )
+    .readonly(),
+  worst: z
+    .object({ round: z.number(), sips: z.number(), names: z.array(z.string()).readonly() })
+    .nullable(),
+});
+
 /** The same as `GameState` of the game engine. The compiler complains when they differ. */
 const Game = z.object({
   players: z.array(Player).readonly(),
@@ -91,6 +110,8 @@ const Game = z.object({
   }),
   phase: z.enum(['throwing', 'pointing', 'roundOver']),
   events: z.array(GameEvent).readonly(),
+  /** Missing when the main phone has an older version, or the game does. */
+  tally: Tally.optional(),
 });
 
 export const TableView = z.object({
@@ -103,6 +124,10 @@ export const TableView = z.object({
     faces: Faces.nullable(),
     notice: z.enum(['unsure', 'tooManyDice']).nullable(),
   }),
+  /** Of the game that just ended. Missing when the main phone has an older version. */
+  overview: z
+    .object({ rounds: z.number(), players: z.array(Player).readonly(), tally: Tally })
+    .nullish(),
   /** Who changes the players. */
   editor: z.enum(['you', 'other']).nullable(),
 });

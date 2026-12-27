@@ -5,6 +5,7 @@
 import type { Command, TableView } from '@mex-caller/protocol';
 import { readDice, tappedDice } from '../game/dice.ts';
 import { canChangePlayers, newGame, type Dice } from '../game/engine.ts';
+import { overviewOf, type Overview } from '../game/overview.ts';
 import { correct, lastDice, play, startOf, undo, type Game } from '../game/history.ts';
 import { afterReading, EMPTY_BOARD, type Board } from '../live/board.ts';
 import { score, type CallKey } from '../scoring/score.ts';
@@ -24,6 +25,8 @@ export interface Table {
   editor: PhoneId | null;
   /** After a reload, the last throw may still lie on the table. It must not count again. */
   isResumed: boolean;
+  /** Of the game that just ended, until somebody closes it or a new game starts. */
+  overview: Overview | null;
 }
 
 export interface Outcome {
@@ -41,7 +44,7 @@ function boardOf(game: Game | null): Board {
 
 export function tableOf(game: Game | null): Table {
   const board = boardOf(game);
-  return { rev: 0, game, board, editor: null, isResumed: board.faces !== null };
+  return { rev: 0, game, board, editor: null, isResumed: board.faces !== null, overview: null };
 }
 
 const change = (table: Table, changes: Partial<Table>): Table => ({
@@ -86,10 +89,14 @@ export function tap(table: Table, command: Command, phone: PhoneId): Outcome {
     case 'startGame': {
       if (game || command.players.length < 2) return silent(table);
       const next = startOf(newGame(command.players));
-      return silent(change(table, { game: next, board: EMPTY_BOARD, isResumed: false }));
+      return silent(
+        change(table, { game: next, board: EMPTY_BOARD, isResumed: false, overview: null }),
+      );
     }
     case 'endGame':
-      return silent(game ? change(table, { game: null }) : table);
+      return silent(game ? change(table, { game: null, overview: overviewOf(game.state) }) : table);
+    case 'closeOverview':
+      return silent(table.overview ? change(table, { overview: null }) : table);
     case 'edit':
       return silent(
         game && canChangePlayers(game.state) ? change(table, { editor: phone }) : table,
@@ -136,5 +143,6 @@ export const viewOf = (table: Table, phone: PhoneId): TableView => ({
   game: table.game?.state ?? null,
   canUndo: (table.game?.steps.length ?? 0) > 0,
   board: table.board,
+  overview: table.overview,
   editor: table.editor === null ? null : table.editor === phone ? 'you' : 'other',
 });

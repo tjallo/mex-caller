@@ -330,8 +330,11 @@
     <footer>
       {@render remoteButton(false)}
       <small>
-        Version {APP_VERSION}{#if offline === 'ready'}, works without internet{:else if offline === 'saving'},
-          saving for use without internet…{/if}
+        <span>
+          Version {APP_VERSION}{#if offline === 'ready'}, works without internet{:else if offline === 'saving'},
+            saving for use without internet…{/if}
+        </span>
+        · <a href="#/licences">Licences</a>
       </small>
     </footer>
   </Cover>
@@ -375,6 +378,14 @@
   footer small {
     color: var(--dim);
     text-align: right;
+  }
+
+  footer button {
+    flex: none;
+  }
+
+  footer a {
+    color: inherit;
   }
 
   .error {
