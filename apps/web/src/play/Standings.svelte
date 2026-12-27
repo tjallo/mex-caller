@@ -93,7 +93,9 @@
     flex: none;
     margin-left: auto;
     color: #ff6b66;
-    font: 600 0.8125rem/1 var(--body, inherit);
+    font:
+      600 0.8125rem/1 Barlow,
+      sans-serif;
   }
 
   small + strong {

@@ -3,7 +3,7 @@
   import { APP_NAME, APP_VERSION, TAGLINE } from './lib/appInfo';
   import { CallPlayer, loadClips } from './lib/audio/player';
   import { YoloDetector } from './lib/detector/yolo';
-  import type { Player } from './lib/game/engine';
+  import type { Ending, Player } from './lib/game/engine';
   import { loadGame, loadNames, saveGame, savePlayers } from './lib/game/storage';
   import { saveForOffline, startWaitingVersion, type OfflineState } from './lib/offline';
   import { newSecret } from './lib/remote/secure';
@@ -178,8 +178,8 @@
     if (secret) openSession(secret);
   }
 
-  async function startGame(players: Player[]) {
-    run({ type: 'startGame', players });
+  async function startGame(players: Player[], ending?: Ending) {
+    run({ type: 'startGame', players, ending });
     isSettingUp = false;
     await start();
   }
@@ -298,6 +298,7 @@
       title="Who is playing?"
       players={names.map((name, index) => ({ id: `last-${index}`, name }))}
       action="Let's play"
+      isNewGame
       onready={startGame}
       oncancel={() => (isSettingUp = false)}
     />

@@ -1,9 +1,15 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { Command, TableView } from '@mex-caller/protocol';
-  import { canBeStuck, canChangePlayers, canStop, currentPlayer } from '../lib/game/engine';
-  import type { GameState, Player } from '../lib/game/engine';
-  import { sips } from '../lib/game/news';
+  import {
+    canBeStuck,
+    canChangePlayers,
+    canStop,
+    currentPlayer,
+    isFinished,
+  } from '../lib/game/engine';
+  import type { Ending, GameState, Player } from '../lib/game/engine';
+  import { roundTitle, sips } from '../lib/game/news';
   import { overviewOf } from '../lib/game/overview';
   import { keepsScore } from '../lib/game/scoreboard';
   import type { Face } from '../lib/scoring/score';
@@ -64,6 +70,7 @@
   }: Props = $props();
 
   const game = $derived(view.game);
+  const isOver = $derived(!!game && isFinished(game));
   const isBlocked = $derived(view.editor !== null);
 
   let isScoreKept = $state(true);
@@ -104,9 +111,9 @@
 
   let isSettingUp = $state(false);
   const playersOf = (): Player[] => names.map((name, index) => ({ id: `last-${index}`, name }));
-  function startGame(players: Player[]) {
+  function startGame(players: Player[], ending?: Ending) {
     isSettingUp = false;
-    oncommand({ type: 'startGame', players });
+    oncommand({ type: 'startGame', players, ending });
   }
 
   let menu = $state<'open' | 'ending' | null>(null);
@@ -141,7 +148,8 @@
       <header>
         <div class="title">
           {#if game}
-            Round {game.round}{#if game.phase !== 'roundOver'}, {sips(2 ** game.mexes)} at stake{/if}
+            {roundTitle(game)}
+            {#if game.phase !== 'roundOver'}<small>{sips(2 ** game.mexes)} at stake</small>{/if}
           {:else}
             Calling scores
           {/if}
@@ -196,6 +204,10 @@
               </button>
             {/each}
           </div>
+        {:else if isOver}
+          <button class="big" onclick={() => oncommand({ type: 'endGame' })}>
+            See the final score
+          </button>
         {:else if game?.phase === 'roundOver'}
           <button
             class="big"
@@ -223,7 +235,7 @@
           </div>
         {/if}
 
-        {#if needsPad}
+        {#if needsPad && !isOver}
           <p class="spoken" aria-live="polite">
             {picked?.first ? 'Now the second die' : 'Tap two dice'}
           </p>
@@ -243,10 +255,14 @@
               <Icon name="undo" />Undo
             </button>
           {/if}
-          {#if !needsPad}
+          {#if isOver}
+            <button disabled={isBlocked} onclick={() => startPicking(true)}>
+              Correct the last throw
+            </button>
+          {:else if !needsPad}
             <button disabled={isBlocked} onclick={() => startPicking(false)}>Enter dice</button>
           {/if}
-          {#if game?.phase === 'roundOver' && soFar}
+          {#if game?.phase === 'roundOver' && soFar && !isOver}
             <button onclick={() => (isLookingBack = true)}>Who drank what?</button>
           {/if}
           {#if !game && !onlyCalls}
@@ -262,7 +278,7 @@
 {#if picked?.inPanel && !isAway}
   <Sheet label="Enter dice" onclose={() => (picking = null)}>
     <h2 aria-live="polite">{picked.first ? 'Now the second die' : 'Tap the first die'}</h2>
-    {#if game && view.board.faces}
+    {#if game && view.board.faces && !isOver}
       <div class="choices">
         {#each [false, true] as correcting (correcting)}
           <button
@@ -348,7 +364,7 @@
   <Sheet label="Overview" full onclose={() => oncommand({ type: 'closeOverview' })}>
     <OverviewPanel
       overview={view.overview}
-      onrematch={(players) => oncommand({ type: 'startGame', players: [...players] })}
+      onrematch={(players) => startGame([...players], view.overview?.ending)}
       onclose={() => oncommand({ type: 'closeOverview' })}
     />
   </Sheet>
@@ -358,6 +374,7 @@
       title="Who is playing?"
       players={playersOf()}
       action="Let's play"
+      isNewGame
       onready={startGame}
       oncancel={() => (isSettingUp = false)}
     />

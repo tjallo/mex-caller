@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
+### Added
+
+- Choose when a game ends: after 5, 10 or 20 rounds, or when someone has 20 sips. Without a choice it goes on until you stop it, as before.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added

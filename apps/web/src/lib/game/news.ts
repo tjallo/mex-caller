@@ -1,4 +1,11 @@
-import { currentPlayer, mayKeep, throwsLeft, type GameEvent, type GameState } from './engine.ts';
+import {
+  currentPlayer,
+  isLastRound,
+  mayKeep,
+  throwsLeft,
+  type GameEvent,
+  type GameState,
+} from './engine.ts';
 
 export const sips = (count: number): string => `${count} ${count === 1 ? 'sip' : 'sips'}`;
 
@@ -30,6 +37,25 @@ export function news(state: GameState, events: readonly GameEvent[] = state.even
       }
     }
   });
+}
+
+/** For example "Round 3 of 10". */
+export function roundTitle(state: GameState): string {
+  const { round, ending } = state;
+  if (!ending) return `Round ${round}`;
+  if (isLastRound(state)) return `Round ${round}, the last one`;
+  return ending.type === 'rounds'
+    ? `Round ${round} of ${ending.count}`
+    : `Round ${round}, until ${sips(ending.count)}`;
+}
+
+/** Why the game has finished. */
+export function endingReached({ ending, tally }: GameState): string {
+  if (ending?.type !== 'sips') return `You played ${ending?.count} rounds`;
+  const names = tally?.players.filter((total) => total.sips >= ending.count) ?? [];
+  const who =
+    names.length > 3 ? `${names.length} players` : names.map(({ name }) => name).join(' and ');
+  return `${who} reached ${sips(ending.count)}`;
 }
 
 /** What the player can do next. */

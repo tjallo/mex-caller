@@ -4,6 +4,8 @@ import {
   canBeStuck,
   canStop,
   currentPlayer,
+  isFinished,
+  isLastRound,
   losers,
   mayKeep,
   newGame,
@@ -271,4 +273,45 @@ describe('the end of a round', () => {
 it('needs two players', () => {
   expect(() => newGame([player('a')])).toThrow('at least two');
   expect(() => newGame([])).toThrow('at least two');
+});
+
+describe('an ending', () => {
+  const players = ['a', 'b'].map(player);
+  const round = ['65', 'done', '64', 'done'];
+
+  it('does not exist by default', () => {
+    const over = run(two(), ...round);
+    expect(isLastRound(over)).toBe(false);
+    expect(isFinished(over)).toBe(false);
+  });
+
+  it('comes after a number of rounds', () => {
+    const start = newGame(players, { type: 'rounds', count: 2 });
+    const first = run(start, ...round);
+    expect(isFinished(first)).toBe(false);
+    const last = run(first, 'next');
+    expect(isLastRound(last)).toBe(true);
+    expect(isFinished(last)).toBe(false);
+    expect(isFinished(run(last, ...round))).toBe(true);
+  });
+
+  it('comes after the round in which somebody has enough sips', () => {
+    const start = newGame(players, { type: 'sips', count: 10 });
+    const early = run(start, '11', '55');
+    expect(isLastRound(early)).toBe(false);
+    const enough = run(early, '55');
+    expect(isLastRound(enough)).toBe(true);
+    // Bob still has a turn.
+    expect(enough.phase).toBe('throwing');
+    const over = run(enough, '65', 'done');
+    expect(isFinished(over)).toBe(true);
+  });
+
+  it('starts no other round, but the players can still change', () => {
+    const over = run(newGame(players, { type: 'rounds', count: 1 }), ...round);
+    expect(run(over, 'next')).toBe(over);
+    expect(run(over, '65')).toBe(over);
+    const three = [...players, player('c')];
+    expect(isFinished(reduce(over, { type: 'players', players: three }))).toBe(true);
+  });
 });
