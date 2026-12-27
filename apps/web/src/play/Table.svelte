@@ -3,6 +3,7 @@
   import type { Command, TableView } from '@mex-caller/protocol';
   import { canBeStuck, canChangePlayers, canStop, currentPlayer } from '../lib/game/engine';
   import type { GameState, Player } from '../lib/game/engine';
+  import { sips } from '../lib/game/news';
   import { overviewOf } from '../lib/game/overview';
   import { keepsScore } from '../lib/game/scoreboard';
   import type { Face } from '../lib/scoring/score';
@@ -131,8 +132,7 @@
       <header>
         <div class="title">
           {#if game}
-            Round {game.round}{#if game.mexes}, {game.mexes}
-              {game.mexes === 1 ? 'mex' : 'mexes'}{/if}
+            Round {game.round}{#if game.phase !== 'roundOver'}, {sips(2 ** game.mexes)} at stake{/if}
           {:else}
             Calling scores
           {/if}

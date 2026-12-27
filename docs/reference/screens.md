@@ -38,20 +38,22 @@ Only on the main phone, after every start. Throws already count.
 
 A phone shows everything below each other. A tablet or laptop has the score on the left, and the players and buttons on the right.
 
-| Part               | What it does                                                                                                                 |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| The score          | Tap it to [correct it](../how-it-works#correcting-a-score)                                                                   |
-| A large name       | The next player, who has not thrown yet. After a round: who drinks                                                           |
-| Red banner         | Who drinks for this throw                                                                                                    |
-| Yellow strip       | Whose turn it is, which throw, and what to do                                                                                |
-| The players        | In the order in which they throw this round. The shield is the Knight                                                        |
-| The camera picture | Tap it to aim again                                                                                                          |
-| **Enter dice**     | Tap two dice, as a new throw or to correct the last one. Without a camera, the dice are always there                         |
-| Phone at the top   | Shows the QR code. Yellow with a number when remotes are connected. It says so while one shows the camera                    |
-| Camera at the top  | Only on a remote: shows or hides the camera of the main phone                                                                |
-| Loudspeaker        | Mutes the calls. The app remembers it                                                                                        |
-| Menu               | [**Change players**](./rules#joining-and-leaving) after a round, [**Who drank what?**](#who-drank-what) and **End the game** |
-| **Play a game**    | Starts a game. Only there while you play without one                                                                         |
+| Part                    | What it does                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The score               | Tap it to [correct it](../how-it-works#correcting-a-score)                                                                   |
+| A large name            | The next player, who has not thrown yet                                                                                      |
+| Top left                | The round, and how many sips the loser drinks. That number doubles with every mex                                            |
+| Red banner              | Who drinks for this throw                                                                                                    |
+| Yellow strip            | Whose turn it is, how many throws are left, what to do, and with which score you can stop                                    |
+| The players             | In the order in which they throw this round. The shield is the Knight. **lowest** is who would lose now                      |
+| The table after a round | The score of each player, their sips in this round and their total. Next to the camera image: why somebody lost              |
+| The camera picture      | Tap it to aim again                                                                                                          |
+| **Enter dice**          | Tap two dice, as a new throw or to correct the last one. Without a camera, the dice are always there                         |
+| Phone at the top        | Shows the QR code. Yellow with a number when remotes are connected. It says so while one shows the camera                    |
+| Camera at the top       | Only on a remote: shows or hides the camera of the main phone                                                                |
+| Loudspeaker             | Mutes the calls. The app remembers it                                                                                        |
+| Menu                    | [**Change players**](./rules#joining-and-leaving) after a round, [**Who drank what?**](#who-drank-what) and **End the game** |
+| **Play a game**         | Starts a game. Only there while you play without one                                                                         |
 
 ## Who drank what?
 

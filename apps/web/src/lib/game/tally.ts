@@ -5,6 +5,8 @@ export interface PlayerTotal {
   id: PlayerId;
   name: string;
   sips: number;
+  /** The part of `sips` from this round. A game that an older version saved has none. */
+  roundSips?: number | undefined;
   mexes: number;
   /** Turns, of anybody, that ended while this player was the Knight. */
   knightTurns: number;
@@ -20,7 +22,7 @@ export interface Tally {
 export function withPlayers(tally: Tally, players: readonly Player[]): Tally {
   const added = players
     .filter(({ id }) => !tally.players.some((total) => total.id === id))
-    .map(({ id, name }) => ({ id, name, sips: 0, mexes: 0, knightTurns: 0 }));
+    .map(({ id, name }) => ({ id, name, sips: 0, roundSips: 0, mexes: 0, knightTurns: 0 }));
   return added.length ? { ...tally, players: [...tally.players, ...added] } : tally;
 }
 
@@ -28,14 +30,25 @@ export const newTally = (players: readonly Player[]): Tally =>
   withPlayers({ players: [], worst: null }, players);
 
 /** Adds the events of one step. */
-export function count(tally: Tally, { events, knightId, round }: GameState): Tally {
-  const totals = tally.players.map((total) => ({ ...total }));
-  const change = (id: PlayerId | null, key: 'sips' | 'mexes' | 'knightTurns', by = 1) => {
+export function count(
+  tally: Tally,
+  { events, knightId, round }: GameState,
+  isNewRound: boolean,
+): Tally {
+  const totals = tally.players.map((total) => ({
+    ...total,
+    roundSips: isNewRound ? 0 : (total.roundSips ?? 0),
+  }));
+  type Key = 'sips' | 'roundSips' | 'mexes' | 'knightTurns';
+  const change = (id: PlayerId | null, key: Key, by = 1) => {
     const total = totals.find((each) => each.id === id);
     if (total) total[key] += by;
   };
   for (const event of events) {
-    if (event.type === 'drink') change(event.playerId, 'sips', event.sips);
+    if (event.type === 'drink') {
+      change(event.playerId, 'sips', event.sips);
+      change(event.playerId, 'roundSips', event.sips);
+    }
     if (event.type === 'turnOver') {
       change(knightId, 'knightTurns');
       if (event.score.kind === 'mex') change(event.playerId, 'mexes');

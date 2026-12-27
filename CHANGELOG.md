@@ -4,6 +4,20 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+### Added
+
+- After each round, a table shows everyone's score, their sips in that round and their total, and why somebody lost.
+
+### Changed
+
+- The screen says more about the game: how many throws you have left, with which score you can stop, who has the lowest score so far, how many sips are at stake, and why the Knight drinks.
+
+### Fixed
+
+- When the loser of a round was removed from the game, the result no longer showed a name.
+
 ## [0.6.0] - 2026-12-27
 
 ### Added

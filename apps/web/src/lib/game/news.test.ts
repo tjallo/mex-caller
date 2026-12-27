@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Face } from '../scoring/score.ts';
 import { tappedDice } from './dice.ts';
 import { newGame, reduce, type Action, type GameState } from './engine.ts';
-import { hint, nameOf, news, throwCount } from './news.ts';
+import { hint, nameOf, news, throwCount, throwsText } from './news.ts';
 
 const start = () =>
   newGame([
@@ -18,11 +18,13 @@ const run = (state: GameState, ...steps: ([Face, Face] | Action)[]) =>
 const done = { type: 'done' } as const;
 
 it('tells what happened', () => {
-  expect(news(run(start(), [1, 1]))).toEqual(['Anna is now the Knight']);
-  expect(news(run(start(), [1, 1], [5, 5]))).toEqual(['Anna, the Knight, drinks 5 sips']);
+  expect(news(run(start(), [1, 1]))).toEqual([
+    'Anna is now the Knight, and drinks at every double',
+  ]);
+  expect(news(run(start(), [1, 1], [5, 5]))).toEqual(['Double 5: Anna, the Knight, drinks 5 sips']);
   expect(news(run(start(), [1, 1], done, [1, 1]))).toEqual([
     'Anna, no longer the Knight, drinks 1 sip',
-    'Bob is now the Knight',
+    'Bob is now the Knight, and drinks at every double',
   ]);
   expect(news(run(start(), [3, 1], { type: 'point', targetId: 'b' }))).toEqual([
     'Bob drinks 1 sip',
@@ -37,9 +39,9 @@ it('tells what happened', () => {
 
 it('tells what to do next', () => {
   expect(hint(start())).toBe('Throw both dice');
-  expect(hint(run(start(), [5, 2]))).toBe('You may keep the 2');
-  expect(hint(run(start(), [2, 2]))).toBe('You may keep one of the dice');
-  expect(hint(run(start(), [6, 5]))).toBe('Throw both dice again, or stop');
+  expect(hint(run(start(), [5, 2]))).toBe('You may keep the 2, or stop with 52');
+  expect(hint(run(start(), [2, 2]))).toBe('You may keep one of the dice, or stop with 200');
+  expect(hint(run(start(), [6, 5]))).toBe('Throw both dice, or stop with 65');
   expect(hint(run(start(), [3, 2]))).toBe('Quick, grab both dice!');
   expect(hint(run(start(), [3, 1]))).toBe('Anna, point with your elbow! At whom?');
   expect(hint(run(start(), [3, 1], { type: 'point', targetId: 'b' }))).toBe(
@@ -47,5 +49,8 @@ it('tells what to do next', () => {
   );
   expect(hint(run(start(), [6, 5], done, [6, 4], done))).toBe('Bob starts the next round');
   expect(throwCount(run(start(), [6, 5]))).toBe('throw 2 of 3');
+  expect(throwsText(start())).toBe('Throw 1 of 3');
+  expect(throwsText(run(start(), [6, 5]))).toBe('2 throws left');
+  expect(throwsText(run(start(), [6, 5], [6, 4]))).toBe('1 throw left');
   expect(nameOf(start(), null)).toBe('');
 });

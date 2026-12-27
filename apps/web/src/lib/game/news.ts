@@ -12,13 +12,14 @@ export function news(state: GameState, events: readonly GameEvent[] = state.even
       case 'drink': {
         const name = nameOf(state, event.playerId);
         const drinks = `drinks ${sips(event.sips)}`;
-        if (event.reason === 'knight') return `${name}, the Knight, ${drinks}`;
+        if (event.reason === 'knight')
+          return `Double ${event.sips}: ${name}, the Knight, ${drinks}`;
         if (event.reason === 'goodbye') return `${name}, no longer the Knight, ${drinks}`;
         if (event.reason === 'round') return `${name} loses and ${drinks}`;
         return `${name} ${drinks}`;
       }
       case 'newKnight':
-        return `${nameOf(state, event.playerId)} is now the Knight`;
+        return `${nameOf(state, event.playerId)} is now the Knight, and drinks at every double`;
       case 'limit':
         return `Everyone gets ${event.throws} ${event.throws === 1 ? 'throw' : 'throws'} this round`;
       case 'illegalKeep':
@@ -40,9 +41,18 @@ export function hint(state: GameState): string {
   if (turn.score?.kind === 'stuck') return 'Quick, grab both dice!';
   if (!turn.dice) return 'Throw both dice';
   if (turn.score?.kind === 'point') return 'Throw both dice again';
+  const stop = `or stop with ${turn.score?.key}`;
   const keep = mayKeep(state);
-  if (keep.length === 0) return 'Throw both dice again, or stop';
-  return keep.length === 2 ? 'You may keep one of the dice' : `You may keep the ${keep[0]?.face}`;
+  if (keep.length === 0) return `Throw both dice, ${stop}`;
+  const which = keep.length === 2 ? 'one of the dice' : `the ${keep[0]?.face}`;
+  return `You may keep ${which}, ${stop}`;
+}
+
+/** Before the first throw "Throw 1 of 3", and then "2 throws left". The big score is of a throw that is over. */
+export function throwsText(state: GameState): string {
+  const left = throwsLeft(state);
+  if (state.turn.throws === 0) return `Throw 1 of ${state.limit}`;
+  return `${left} ${left === 1 ? 'throw' : 'throws'} left`;
 }
 
 /** For example "throw 2 of 3". */

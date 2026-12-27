@@ -83,6 +83,7 @@ const Tally = z.object({
         id: z.string(),
         name: z.string(),
         sips: z.number(),
+        roundSips: z.number().optional(),
         mexes: z.number(),
         knightTurns: z.number(),
       }),
