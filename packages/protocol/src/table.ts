@@ -42,6 +42,8 @@ const commands = [
   /** Shows the overview on every phone. A rematch is `startGame` with its players. */
   z.object({ type: z.literal('endGame') }),
   z.object({ type: z.literal('closeOverview') }),
+  /** The next game counts from zero, also for the evening. */
+  z.object({ type: z.literal('newEvening') }),
   /** Starts changing the players. Everything else then waits. */
   z.object({ type: z.literal('edit') }),
   z.object({ type: z.literal('savePlayers'), players: Players }),
@@ -102,6 +104,12 @@ const Tally = z.object({
     .nullable(),
 });
 
+const Evening = z.object({
+  games: z.number(),
+  endedAt: z.number(),
+  players: z.array(z.object({ name: z.string(), sips: z.number() })).readonly(),
+});
+
 /** The same as `GameState` of the game engine. The compiler complains when they differ. */
 const Game = z.object({
   players: z.array(Player).readonly(),
@@ -141,8 +149,11 @@ export const TableView = z.object({
       players: z.array(Player).readonly(),
       tally: Tally,
       ending: Ending.optional(),
+      evening: Evening.optional(),
     })
     .nullish(),
+  /** The games before this one. Missing when the main phone has an older version. */
+  evening: Evening.nullish(),
   /** Who changes the players. */
   editor: z.enum(['you', 'other']).nullable(),
 });

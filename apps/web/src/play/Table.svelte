@@ -117,7 +117,7 @@
   }
 
   let menu = $state<'open' | 'ending' | null>(null);
-  const soFar = $derived(game && overviewOf(game));
+  const soFar = $derived(game && overviewOf(game, view.evening));
   let isLookingBack = $state(false);
   let isReadingRules = $state(false);
   // Another phone can end the game. The panels must not come back in the next one.
@@ -365,6 +365,7 @@
     <OverviewPanel
       overview={view.overview}
       onrematch={(players) => startGame([...players], view.overview?.ending)}
+      onnewevening={() => oncommand({ type: 'newEvening' })}
       onclose={() => oncommand({ type: 'closeOverview' })}
     />
   </Sheet>

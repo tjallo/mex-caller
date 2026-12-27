@@ -24,6 +24,7 @@ const requests: Request[] = [
   { type: 'undo' },
   { type: 'endGame' },
   { type: 'closeOverview' },
+  { type: 'newEvening' },
   { type: 'edit' },
   { type: 'cancelEdit' },
   { type: 'mute', muted: true },

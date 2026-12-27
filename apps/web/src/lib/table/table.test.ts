@@ -208,3 +208,39 @@ describe('a game with an ending', () => {
     expect(overview?.ending).toEqual(ending);
   });
 });
+
+describe('an evening', () => {
+  const HOUR = 60 * 60 * 1000;
+  const at = (table: Table, now: number, command: Command) => tap(table, command, MAIN, now).table;
+  const start: Command = { type: 'startGame', players };
+  /** Bob drinks 1 sip. */
+  const played = (table: Table) => run(table, dice(6, 5), done, dice(4, 1), done, dice(5, 4), done);
+  const one = at(played(at(tableOf(null), 0, start)), HOUR, { type: 'endGame' });
+
+  it('adds up the games, also after closing the overview and a reload', () => {
+    expect(one.overview?.evening).toBeUndefined();
+    const reloaded = tableOf(null, run(one, { type: 'closeOverview' }).evening);
+    const second = played(at(reloaded, 5 * HOUR, start));
+    expect(viewOf(second, MAIN).evening?.games).toBe(1);
+    const two = at(second, 6 * HOUR, { type: 'endGame' });
+    expect(two.overview?.evening).toMatchObject({ games: 2, players: [{}, { sips: 2 }, {}] });
+    expect(two.evening).toMatchObject({ games: 2, endedAt: 6 * HOUR });
+  });
+
+  it('starts again after a long pause, or when somebody asks for it', () => {
+    expect(at(one, 14 * HOUR, start).evening).toBeNull();
+    const two = at(played(at(one, 2 * HOUR, start)), 3 * HOUR, { type: 'endGame' });
+    const fresh = run(two, { type: 'newEvening' });
+    expect(fresh.evening).toBeNull();
+    expect(fresh.overview?.rounds).toBe(1);
+    expect(fresh.overview?.evening).toBeUndefined();
+    expect(run(fresh, { type: 'newEvening' })).toBe(fresh);
+    expect(run(run(one, { type: 'closeOverview' }), { type: 'newEvening' }).overview).toBeNull();
+  });
+
+  it('does not count a game in which nothing happened, and stays during a game', () => {
+    const second = at(one, 2 * HOUR, start);
+    expect(run(second, { type: 'newEvening' })).toBe(second);
+    expect(at(second, 3 * HOUR, { type: 'endGame' }).evening).toBe(one.evening);
+  });
+});

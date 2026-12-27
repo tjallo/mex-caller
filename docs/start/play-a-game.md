@@ -37,6 +37,13 @@ Every connected phone then shows who drank what:
 - **Share as a picture** opens the share menu of your phone. Where that isn't possible, it saves the picture.
 - **Close** on any phone closes it everywhere, and you can't get it back. Share it first if you want to keep it.
 
+### More than one game
+
+From the second game, you see the sips of **this game** and of the whole **evening** next to each other. That works after a rematch, and also when you start a new game with other players: the app recognises players by their name, so give everybody a different one.
+
+- A game only counts when you end it with **End the game** or **See the final score**.
+- A new evening starts by itself when the last game ended more than 12 hours ago. To do it earlier, tap **Start a new evening** after a game.
+
 Want to see it earlier? Tap **Who drank what?** between rounds, or in the menu.
 
 ## Good to know
