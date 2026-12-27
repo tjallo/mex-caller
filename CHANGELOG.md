@@ -4,6 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
+### Added
+
+- The rules of Mexxen in the app, on two phone screens. In the menu during a game, and linked from the start screen.
+- A **Who drank what?** button between rounds.
+
+### Fixed
+
+- A panel that was open when another phone ended the game no longer comes back in the next game.
+
 ## [0.7.0] - 2026-12-27
 
 ### Added

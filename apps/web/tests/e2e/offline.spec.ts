@@ -19,6 +19,8 @@ test('works without internet after the first visit', async ({ page, context }) =
   expect(await page.evaluate(() => document.fonts.check('800 20px "Barlow Condensed"'))).toBe(true);
   await expect(page.getByRole('status').first()).toContainText('MEX!');
 
+  await page.goto('./#/rules');
+  await expect(page.getByRole('heading', { name: 'Rules of Mexxen' })).toBeVisible();
   await page.goto('./#/bench'); // the app reloads itself
   await expect(page.getByRole('heading', { name: 'Speed test' })).toBeVisible();
 });

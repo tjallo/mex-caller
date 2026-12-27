@@ -92,6 +92,9 @@ for (const count of [2, 20]) {
     await expectToFit(page, 'round over');
     await page.getByRole('button', { name: 'Menu' }).click();
     await expectToFit(page, 'menu');
+    await page.getByRole('button', { name: 'Rules' }).click();
+    await page.getByRole('button', { name: 'Back to the game' }).click();
+    await page.getByRole('button', { name: 'Menu' }).click();
     await page.getByRole('button', { name: 'End the game' }).click();
     await page.getByRole('button', { name: 'Yes, end the game' }).click();
     await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible();
