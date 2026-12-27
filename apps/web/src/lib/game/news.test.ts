@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Face } from '../scoring/score.ts';
 import { tappedDice } from './dice.ts';
 import { newGame, reduce, type Action, type GameState } from './engine.ts';
-import { hint, nameOf, news, throwCount, throwsText } from './news.ts';
+import { endingReached, hint, nameOf, news, roundTitle, throwCount, throwsText } from './news.ts';
 
 const start = () =>
   newGame([
@@ -53,4 +53,23 @@ it('tells what to do next', () => {
   expect(throwsText(run(start(), [6, 5]))).toBe('2 throws left');
   expect(throwsText(run(start(), [6, 5], [6, 4]))).toBe('1 throw left');
   expect(nameOf(start(), null)).toBe('');
+});
+
+it('tells how far the game is, and why it has finished', () => {
+  const players = start().players;
+  expect(roundTitle(start())).toBe('Round 1');
+  const rounds = newGame(players, { type: 'rounds', count: 2 });
+  expect(roundTitle(rounds)).toBe('Round 1 of 2');
+  const last = run(rounds, [6, 5], done, [6, 4], done, [6, 5]);
+  expect(roundTitle(last)).toBe('Round 2, the last one');
+  expect(endingReached(last)).toBe('You played 2 rounds');
+  const sips = newGame(players, { type: 'sips', count: 5 });
+  expect(roundTitle(sips)).toBe('Round 1, until 5 sips');
+  expect(endingReached(run(sips, [1, 1], [5, 5]))).toBe('Anna reached 5 sips');
+  const many = newGame(
+    ['a', 'b', 'c', 'd'].map((name) => ({ id: name, name })),
+    { type: 'sips', count: 1 },
+  );
+  const all = run(many, [6, 5], done, [6, 5], done, [6, 5], done, [6, 5], done);
+  expect(endingReached(all)).toBe('4 players reached 1 sip');
 });

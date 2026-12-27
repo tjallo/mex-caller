@@ -1,6 +1,7 @@
 <script lang="ts">
-  import type { Player } from '../lib/game/engine';
+  import type { Ending, Player } from '../lib/game/engine';
   import Icon from '../ui/Icon.svelte';
+  import { ENDINGS } from './endings';
   import { MAX_NAME, MAX_PLAYERS } from '@mex-caller/protocol';
 
   interface Props {
@@ -10,7 +11,9 @@
     players: readonly Player[];
     /** What the button says when there are enough players. */
     action: string;
-    onready: (players: Player[]) => void;
+    /** Before a game: also asks when it ends. */
+    isNewGame?: boolean;
+    onready: (players: Player[], ending?: Ending) => void;
     oncancel: () => void;
   }
   const {
@@ -18,6 +21,7 @@
     hint = 'In the order in which you sit. The first one starts.',
     players: initial,
     action,
+    isNewGame = false,
     onready,
     oncancel,
   }: Props = $props();
@@ -26,6 +30,7 @@
   // svelte-ignore state_referenced_locally
   let players = $state(initial.map((player) => ({ ...player })));
   let name = $state('');
+  let chosen = $state(0);
 
   /** Never the id of somebody who left, so nobody inherits a score. */
   const newId = () => Math.random().toString(36).slice(2, 12);
@@ -88,10 +93,19 @@
     <button disabled={!name.trim() || players.length >= MAX_PLAYERS}>Add</button>
   </form>
 
+  {#if isNewGame}
+    <label>
+      The game ends
+      <select bind:value={chosen}>
+        {#each ENDINGS as { label }, index (label)}<option value={index}>{label}</option>{/each}
+      </select>
+    </label>
+  {/if}
+
   <button
     class="big"
     disabled={players.length < 2}
-    onclick={() => onready($state.snapshot(players))}
+    onclick={() => onready($state.snapshot(players), ENDINGS[chosen]?.ending)}
   >
     {players.length < 2 ? 'Add at least two players' : action}
   </button>
@@ -99,6 +113,19 @@
 </div>
 
 <style>
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  select {
+    flex: 1;
+    min-width: 0;
+  }
+
   .players {
     display: flex;
     flex-direction: column;

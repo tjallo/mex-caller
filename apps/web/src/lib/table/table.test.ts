@@ -184,3 +184,27 @@ describe('changing the players', () => {
     expect(change([anna, anna]).editor).toBe(MAIN);
   });
 });
+
+describe('a game with an ending', () => {
+  const ending = { type: 'rounds', count: 1 } as const;
+  const start = run(tableOf(null), { type: 'startGame', players, ending });
+  const over = run(start, dice(6, 5), done, dice(4, 1), done, dice(5, 4), done);
+
+  it('ignores new dice after the end, and does not call them', () => {
+    expect(tap(over, dice(6, 6), MAIN)).toEqual({ table: over, call: null });
+    expect(read(over, settled(6, 6), 2)).toEqual({ table: over, call: null });
+    expect(run(over, { type: 'action', action: { type: 'nextRound' } })).toBe(over);
+  });
+
+  it('can still be undone and corrected', () => {
+    expect(run(over, { type: 'undo' }).game?.state.phase).toBe('throwing');
+    const corrected = tap(over, dice(3, 2, true), MAIN);
+    expect(corrected.call).toBe('32');
+    expect(corrected.table.game?.state.turn.score?.key).toBe('32');
+  });
+
+  it('keeps the ending for a rematch', () => {
+    const { overview } = run(over, { type: 'endGame' });
+    expect(overview?.ending).toEqual(ending);
+  });
+});

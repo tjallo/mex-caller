@@ -25,13 +25,15 @@ At the end of this page, the app runs a whole game of Mexxen: turns, throws, the
 
    <img class="phone" src="/round.png" alt="Anna loses round 2 with 62 and drinks 2 sips. Below it, the scores, sips and totals of all players">
 
-## When you stop
+## When the game ends
 
-Tap **End the game** in the menu. Every connected phone then shows who drank what:
+Without a choice, the game goes on until you tap **End the game** in the menu. You can also let it end by itself: choose a number of rounds, or 20 sips, before you tap **Let's play**. The app always finishes the round first, and then shows **See the final score**. Until you tap that, you can still correct the last throw.
+
+Every connected phone then shows who drank what:
 
 <img class="phone" src="/overview.png" alt="The sips of each player, the most mexes, the longest Knight and the worst round">
 
-- **Rematch** starts again with the same players and counts from zero. The loser of the last round begins.
+- **Rematch** starts again with the same players and counts from zero, and ends in the same way. The loser of the last round begins.
 - **Share as a picture** opens the share menu of your phone. Where that isn't possible, it saves the picture.
 - **Close** on any phone closes it everywhere, and you can't get it back. Share it first if you want to keep it.
 

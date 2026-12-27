@@ -4,7 +4,7 @@
  */
 import type { Command, TableView } from '@mex-caller/protocol';
 import { readDice, tappedDice } from '../game/dice.ts';
-import { canChangePlayers, newGame, type Dice } from '../game/engine.ts';
+import { canChangePlayers, isFinished, newGame, type Dice } from '../game/engine.ts';
 import { overviewOf, type Overview } from '../game/overview.ts';
 import { correct, lastDice, play, startOf, undo, type Game } from '../game/history.ts';
 import { afterReading, EMPTY_BOARD, type Board } from '../live/board.ts';
@@ -66,6 +66,7 @@ export function tap(table: Table, command: Command, phone: PhoneId): Outcome {
   switch (command.type) {
     case 'dice': {
       const { faces, correcting } = command;
+      if (game && !correcting && isFinished(game.state)) return silent(table);
       const next =
         game &&
         (correcting
@@ -88,7 +89,7 @@ export function tap(table: Table, command: Command, phone: PhoneId): Outcome {
     }
     case 'startGame': {
       if (game || command.players.length < 2) return silent(table);
-      const next = startOf(newGame(command.players));
+      const next = startOf(newGame(command.players, command.ending));
       return silent(
         change(table, { game: next, board: EMPTY_BOARD, isResumed: false, overview: null }),
       );
@@ -111,6 +112,8 @@ export function tap(table: Table, command: Command, phone: PhoneId): Outcome {
 export function read(table: Table, event: ThrowEvent | null, diceInView: number): Outcome {
   if (table.editor !== null) return silent(table);
   const { game, board } = table;
+  // Dice that are thrown now are not part of the game.
+  if (game && isFinished(game.state)) return silent(table);
 
   if (event?.type === 'settled') {
     const { faces, kept } = event;

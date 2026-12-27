@@ -17,6 +17,13 @@ const Players = z
   .refine((players) => new Set(players.map((player) => player.id)).size === players.length)
   .readonly();
 
+/** When a game stops: after a number of rounds, or when somebody has drunk a number of sips. */
+export const Ending = z.object({
+  type: z.enum(['rounds', 'sips']),
+  count: z.number().int().min(1).max(100),
+});
+export type Ending = z.infer<typeof Ending>;
+
 export const TapAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('point'), targetId: z.string() }),
   z.object({ type: z.literal('stuck') }),
@@ -30,7 +37,8 @@ const commands = [
   z.object({ type: z.literal('dice'), faces: Faces, correcting: z.boolean() }),
   z.object({ type: z.literal('action'), action: TapAction }),
   z.object({ type: z.literal('undo') }),
-  z.object({ type: z.literal('startGame'), players: Players }),
+  /** Without an ending, the game goes on until somebody ends it. */
+  z.object({ type: z.literal('startGame'), players: Players, ending: Ending.optional() }),
   /** Shows the overview on every phone. A rematch is `startGame` with its players. */
   z.object({ type: z.literal('endGame') }),
   z.object({ type: z.literal('closeOverview') }),
@@ -113,6 +121,7 @@ const Game = z.object({
   events: z.array(GameEvent).readonly(),
   /** Missing when the main phone has an older version, or the game does. */
   tally: Tally.optional(),
+  ending: Ending.optional(),
 });
 
 export const TableView = z.object({
@@ -127,7 +136,12 @@ export const TableView = z.object({
   }),
   /** Of the game that just ended. Missing when the main phone has an older version. */
   overview: z
-    .object({ rounds: z.number(), players: z.array(Player).readonly(), tally: Tally })
+    .object({
+      rounds: z.number(),
+      players: z.array(Player).readonly(),
+      tally: Tally,
+      ending: Ending.optional(),
+    })
     .nullish(),
   /** Who changes the players. */
   editor: z.enum(['you', 'other']).nullable(),

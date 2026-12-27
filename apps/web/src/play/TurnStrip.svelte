@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { currentPlayer, type GameState } from '../lib/game/engine';
-  import { hint, news, throwCount, throwsText } from '../lib/game/news';
+  import { currentPlayer, isFinished, type GameState } from '../lib/game/engine';
+  import { endingReached, hint, news, throwCount, throwsText } from '../lib/game/news';
 
   /** Who drinks, whose turn it is and what to do now. */
   interface Props {
@@ -28,7 +28,11 @@
       ),
     ),
   );
-  const advice = $derived(isOver ? 'Throw, or tap Next round' : hint(game));
+  const isLast = $derived(isFinished(game));
+  const advice = $derived.by(() => {
+    if (isLast) return endingReached(game);
+    return isOver ? 'Throw, or tap Next round' : hint(game);
+  });
 </script>
 
 {#if drinks.length}
@@ -43,7 +47,8 @@
   </h2>
   <div class="who" aria-hidden="true">
     <span>
-      {#if isOver}{player.name} starts round {game.round + 1}
+      {#if isLast}The game is over
+      {:else if isOver}{player.name} starts round {game.round + 1}
       {:else}{isNamed ? 'Your turn' : player.name}{/if}
     </span>
     {#if !isOver}<em>{throwsText(game)}</em>{/if}

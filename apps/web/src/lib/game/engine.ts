@@ -17,6 +17,12 @@ export interface DieState {
 }
 export type Dice = readonly [DieState, DieState];
 
+/** When the game stops. The round is always finished first. */
+export interface Ending {
+  type: 'rounds' | 'sips';
+  count: number;
+}
+
 export type Action =
   | { type: 'throw'; dice: Dice }
   | { type: 'point'; targetId: PlayerId }
@@ -66,12 +72,14 @@ export interface GameState {
   events: readonly GameEvent[];
   /** Totals of the whole game. A game that was saved by an older version has none. */
   tally?: Tally;
+  /** Without one, the game goes on until somebody ends it. */
+  ending?: Ending | undefined;
 }
 
 const MAX_THROWS = 3;
 const NEW_TURN: GameState['turn'] = { throws: 0, dice: null, score: null };
 
-export function newGame(players: readonly Player[]): GameState {
+export function newGame(players: readonly Player[], ending?: Ending): GameState {
   const [first] = players;
   if (!first || players.length < 2) throw new Error('A game needs at least two players');
   return {
@@ -86,6 +94,7 @@ export function newGame(players: readonly Player[]): GameState {
     phase: 'throwing',
     events: [],
     tally: newTally(players),
+    ending,
   };
 }
 
@@ -100,6 +109,17 @@ export function currentPlayer(state: GameState): Player {
 
 export const throwsLeft = (state: GameState): number =>
   state.phase === 'roundOver' ? 0 : state.limit - state.turn.throws;
+
+/** Whether the game stops after this round. */
+export function isLastRound({ ending, round, tally }: GameState): boolean {
+  if (!ending) return false;
+  if (ending.type === 'rounds') return round >= ending.count;
+  return !!tally?.players.some((total) => total.sips >= ending.count);
+}
+
+/** Whether the ending was reached. Then only undo, a correction and ending the game are left. */
+export const isFinished = (state: GameState): boolean =>
+  state.phase === 'roundOver' && isLastRound(state);
 
 /** The dice that may stay on the table for the next throw. */
 export function mayKeep(state: GameState): DieState[] {
@@ -143,6 +163,7 @@ export function reduce(state: GameState, action: Action): GameState {
 function step(state: GameState, action: Action): GameState {
   switch (action.type) {
     case 'throw':
+      if (isFinished(state)) return state;
       // Players throw on without tapping "Next round" first.
       return handleThrow(state.phase === 'roundOver' ? nextRound(state) : state, action.dice);
     case 'point': {
@@ -158,7 +179,7 @@ function step(state: GameState, action: Action): GameState {
     case 'done':
       return canStop(state) ? endTurn(state, []) : state;
     case 'nextRound':
-      return state.phase === 'roundOver' ? nextRound(state) : state;
+      return state.phase === 'roundOver' && !isFinished(state) ? nextRound(state) : state;
     case 'players':
       return canChangePlayers(state) && isValid(action.players)
         ? changePlayers(state, action.players)

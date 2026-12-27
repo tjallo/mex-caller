@@ -56,6 +56,50 @@ test('plays a round with the Knight, a point, stuck, a correction and undo', asy
   await expect(game).toContainText('Round 2');
 });
 
+test('ends by itself after the round in which somebody has 20 sips', async ({ page }) => {
+  await open(page, './', async () => {
+    await page.getByRole('button', { name: 'Play a game' }).click();
+    for (const name of ['Anna', 'Bob']) {
+      await page.getByLabel('Name').fill(name);
+      await tap(page, 'Add');
+    }
+    await page.getByLabel('The game ends').selectOption('when someone has 20 sips');
+    await tap(page, "Let's play");
+  });
+  const game = page.getByRole('region', { name: 'Game' });
+  await expect(game).toContainText('Round 1, until 20 sips');
+  await dice(page, '11');
+  await dice(page, '66');
+  await dice(page, '66');
+  await dice(page, '66');
+  await expect(game).not.toContainText('the last one');
+  await dice(page, '66');
+  // Anna has 24, but the round goes on.
+  await expect(game).toContainText('Round 1, the last one');
+  await tap(page, "I'm done");
+  await expect(game).toContainText('The game is over');
+  await expect(game).toContainText('Anna and Bob');
+  await expect(game).toContainText('Anna reached 20 sips');
+  await expect(page.getByRole('button', { name: 'Next round' })).toBeHidden();
+
+  // The last throw was wrong: it was 6-5.
+  await tap(page, 'Correct the last throw');
+  await pickDice(page, '65');
+  await expect(game).toContainText('Bob, throw 3 of 3');
+  await tap(page, "I'm done");
+  // 18 sips, so there is another round.
+  await tap(page, 'Next round');
+  await expect(game).toContainText('Round 2, until 20 sips');
+  await dice(page, '66');
+  await tap(page, "I'm done");
+  await dice(page, '65');
+  await tap(page, "I'm done", 'See the final score');
+
+  await expect(page.getByRole('dialog', { name: 'Overview' })).toContainText('2 rounds');
+  await tap(page, 'Rematch');
+  await expect(game).toContainText('Round 1, until 20 sips');
+});
+
 test('counts throws of the camera, and not again after a reload', async ({ page }) => {
   await open(page, './', setUp);
   const game = page.getByRole('region', { name: 'Game' });
